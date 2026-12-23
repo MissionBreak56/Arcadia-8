@@ -20,24 +20,24 @@ def releaseSigning = { ->
 }()
 
 android {
-    namespace 'io.github.udhaykumarbala.retro'
+    namespace 'com.missionbreak56.arcadia8'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'io.github.udhaykumarbala.retro'
+        applicationId 'com.missionbreak56.arcadia8'
         minSdk 26
         // 28 keeps plain /sdcard access (legacy storage) for user ROMs in /sdcard/Roms/NES.
         targetSdk 28
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 6
+        versionName '1.0.0'
         ndk {
             // The target TV is 32-bit only; arm64 is kept for newer boxes.
             abiFilters 'armeabi-v7a', 'arm64-v8a'
         }
     }
 
-    // Debug builds use a local debug key (keystore/debug.keystore, gitignored, generated on first build) so
-    // every debug rebuild can `pm install -r` over the last one.
+    // Debug builds use the current Windows user's Android debug key so repeated debug builds
+    // can be installed with `adb install -r` without changing the signing identity.
     // Release builds are signed with a private key kept outside the repository. Its location comes from
     // app/keystore.properties (gitignored) or environment variables; the password is read from a file:
     //   storeFile=/path/to/retro-release.jks          (env RETRO_RELEASE_STORE_FILE)
@@ -46,7 +46,7 @@ android {
     // The keystore is PKCS12, so the key password is the store password.
     signingConfigs {
         debug {
-            storeFile file('keystore/debug.keystore')
+            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
             storePassword 'android'
             keyAlias 'androiddebugkey'
             keyPassword 'android'
@@ -78,12 +78,6 @@ android {
         }
     }
 
-    sourceSets {
-        main {
-            assets.srcDirs += "$buildDir/generated/catalogAssets"
-        }
-    }
-
     lint {
         // Sideloaded, never published to Google Play.
         disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
@@ -100,19 +94,14 @@ android {
     }
 }
 
-// Bundle ../catalog/nes.json (repo root) as assets/catalog/nes.json when it exists. ROMs are never bundled.
-def copyCatalog = tasks.register('copyCatalog', Copy) {
-    from(file('../catalog')) { include 'nes.json' }
-    into("$buildDir/generated/catalogAssets/catalog")
-}
-preBuild.dependsOn copyCatalog
-
 // Fail early with a clear message when the libretro core has not been fetched.
 tasks.register('checkCores') {
     doLast {
         ['armeabi-v7a', 'arm64-v8a'].each { abi ->
-            def so = file("src/main/jniLibs/$abi/libfceumm_libretro_android.so")
-            if (!so.exists()) throw new GradleException("Missing $so. Run cores/fetch-cores.sh first.")
+            ['fceumm', 'mgba', 'snes9x'].each { core ->
+                def so = file("src/main/jniLibs/$abi/lib${core}_libretro_android.so")
+                if (!so.exists()) throw new GradleException("Missing $so. Run cores/fetch-cores.sh first.")
+            }
         }
     }
 }

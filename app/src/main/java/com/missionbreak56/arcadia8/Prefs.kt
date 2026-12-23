@@ -1,4 +1,4 @@
-package io.github.udhaykumarbala.retro
+package com.missionbreak56.arcadia8
 
 import android.content.Context
 
@@ -30,9 +30,26 @@ class Prefs(context: Context) {
         sp.edit().putString(KEY_RECENTS, list.take(MAX_RECENTS).joinToString("\n")).apply()
     }
 
+    /** Keep favourites and recently played links when a local ROM ID changes from CRC32 to SHA-256. */
+    fun migrateLegacyId(oldId: String, newId: String) {
+        if (oldId == newId) return
+        val oldFavourites = favourites()
+        val oldRecents = recents()
+        if (oldId !in oldFavourites && oldId !in oldRecents) return
+        val migratedFavourites = oldFavourites.toMutableSet().apply {
+            if (remove(oldId)) add(newId)
+        }
+        val migratedRecents = oldRecents.map { if (it == oldId) newId else it }
+            .distinct().take(MAX_RECENTS)
+        sp.edit()
+            .putStringSet(KEY_FAVS, migratedFavourites)
+            .putString(KEY_RECENTS, migratedRecents.joinToString("\n"))
+            .apply()
+    }
+
     companion object {
         private const val KEY_FAVS = "favourites"
         private const val KEY_RECENTS = "recents"
         private const val MAX_RECENTS = 20
     }
-}
+}`n

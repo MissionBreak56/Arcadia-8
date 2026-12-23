@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Padding leaves room for the focus scale and the glass glow. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="28"
     android:layout_width="wrap_content"
     android:layout_height="match_parent"
     android:paddingStart="8dp"
@@ -9,7 +11,9 @@
     android:clipChildren="false"
     android:clipToPadding="false">
 
+    <!-- This wrapper intentionally provides unclipped padding for the focus-scale animation. -->
     <FrameLayout
+        tools:ignore="UselessParent"
         android:id="@+id/card"
         android:layout_width="@dimen/tile_width"
         android:layout_height="@dimen/tile_height"
@@ -23,6 +27,25 @@
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
             android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tileTitle"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/tile_scrim"
+            android:gravity="bottom|start"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="8dp"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp"
+            android:fontFamily="@font/outfit"
+            android:fontVariationSettings="'wght' 650"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:ellipsize="end" />
 
         <ImageView
             android:id="@+id/favourite"
@@ -46,7 +69,7 @@
             android:background="@drawable/badge_bg"
             android:text="@string/badge_get"
             android:textColor="#FF111111"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:fontFamily="@font/outfit"
             android:fontVariationSettings="'wght' 700"
             android:letterSpacing="0.1"

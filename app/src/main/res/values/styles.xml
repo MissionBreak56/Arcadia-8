@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Retro" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
@@ -7,13 +7,13 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
-    <style name="Theme.Retro.Player">
+    <style name="Theme.Retro.Player" parent="@style/Theme.Retro">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowFullscreen">true</item>
     </style>
 
     <!-- Small all caps label above a shelf, in the launcher's greeting style. -->
-    <style name="Kicker">
+    <style name="Kicker" tools:targetApi="28">
         <item name="android:textColor">#8CFFFFFF</item>
         <item name="android:textSize">12sp</item>
         <item name="android:fontFamily">@font/outfit</item>
@@ -25,7 +25,7 @@
     </style>
 
     <!-- Round key cap in front of a hint ("A Play"). -->
-    <style name="KeyCap">
+    <style name="KeyCap" tools:targetApi="28">
         <item name="android:layout_width">22dp</item>
         <item name="android:layout_height">22dp</item>
         <item name="android:gravity">center</item>
@@ -37,7 +37,7 @@
         <item name="android:includeFontPadding">false</item>
     </style>
 
-    <style name="HintLabel">
+    <style name="HintLabel" tools:targetApi="28">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">8dp</item>
@@ -50,7 +50,7 @@
     </style>
 
     <!-- Frosted pill row in the in-game menu, white when focused (tvOS style). -->
-    <style name="MenuItem">
+    <style name="MenuItem" tools:targetApi="28">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">44dp</item>
         <item name="android:layout_marginTop">8dp</item>
@@ -66,4 +66,6 @@
         <item name="android:clickable">true</item>
         <item name="android:singleLine">true</item>
     </style>
+    <style name="MenuSection"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:layout_marginTop">12dp</item><item name="android:textColor">#FFBFB3F2</item><item name="android:textSize">12sp</item><item name="android:fontFamily">@font/outfit</item><item name="android:letterSpacing">0.12</item></style>
+    <style name="SaveSlot"><item name="android:layout_width">0dp</item><item name="android:layout_height">58dp</item><item name="android:layout_weight">1</item><item name="android:layout_marginEnd">6dp</item><item name="android:gravity">center</item><item name="android:background">@drawable/save_slot_bg</item><item name="android:textColor">#FFFFFFFF</item><item name="android:textSize">13sp</item><item name="android:fontFamily">@font/outfit</item><item name="android:focusable">true</item><item name="android:clickable">true</item></style>
 </resources>

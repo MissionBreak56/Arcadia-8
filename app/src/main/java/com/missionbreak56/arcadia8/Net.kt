@@ -1,4 +1,4 @@
-package io.github.udhaykumarbala.retro
+package com.missionbreak56.arcadia8
 
 import org.json.JSONObject
 import java.io.File
@@ -23,6 +23,8 @@ object Net {
         maxBytes: Long,
         onProgress: (Float) -> Unit = {},
         cancelled: () -> Boolean = { false },
+        connectTimeoutMs: Int = 15_000,
+        readTimeoutMs: Int = 30_000,
     ) {
         var current = url
         var conn: HttpURLConnection? = null
@@ -30,8 +32,8 @@ object Net {
             for (hop in 0 until 6) {
                 val c = URL(current).openConnection() as HttpURLConnection
                 c.instanceFollowRedirects = false
-                c.connectTimeout = 15_000
-                c.readTimeout = 30_000
+                c.connectTimeout = connectTimeoutMs
+                c.readTimeout = readTimeoutMs
                 c.setRequestProperty("User-Agent", USER_AGENT)
                 val code = c.responseCode
                 if (code in 300..399) {
@@ -116,4 +118,4 @@ object Net {
             c.disconnect()
         }
     }
-}
+}`n

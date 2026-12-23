@@ -1,6 +1,7 @@
-package io.github.udhaykumarbala.retro
+package com.missionbreak56.arcadia8
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -18,7 +19,9 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
@@ -33,7 +36,7 @@ import java.util.concurrent.Executors
 class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listener {
 
     private enum class Kind(val label: Int) {
-        CONTINUE(R.string.shelf_continue), NES(R.string.shelf_nes), FAVOURITES(R.string.shelf_favourites)
+        CONTINUE(R.string.shelf_continue), NES(R.string.shelf_nes), GBA(R.string.shelf_gba), SNES(R.string.shelf_snes), FAVOURITES(R.string.shelf_favourites)
     }
 
     private class Shelf(val kind: Kind, val view: View, val row: RecyclerView, val adapter: TileAdapter)
@@ -61,10 +64,20 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
     private lateinit var downloader: Downloader
     private lateinit var outfit: Typeface
 
+    private val storagePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { reload() }
+
     private val main = Handler(Looper.getMainLooper())
     private val loader = Executors.newSingleThreadExecutor { r -> Thread(r, "retro-library") }
+    // Network metadata must never block ROM scanning or library refreshes.
+    private val metadataLoader = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "retro-metadata").apply { priority = Thread.MIN_PRIORITY }
+    }
     private val ids = HashMap<String, Long>()
     private var density = 1f
+    private var reloadGeneration = 0
+    private var metadataScanRunning = false
+    private var metadataRescanPending = false
+    private var metadataForcePending = false
 
     private var games: List<Game> = emptyList()
     private var favourites: Set<String> = emptySet()
@@ -88,6 +101,9 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         covers = Covers(this)
         prefs = Prefs(this)
         downloader = Downloader(this, this)
+        findViewById<View>(R.id.addRoms).setOnClickListener { startActivity(Intent(this, RomExplorerActivity::class.java)) }
+        findViewById<View>(R.id.controllerSettings).setOnClickListener { startActivity(Intent(this, ControllerSettingsActivity::class.java)) }
+        findViewById<View>(R.id.scrapeMetadata).setOnClickListener { scanMetadata(force = true, showToast = true) }
 
         root = findViewById(R.id.root)
         ambient = findViewById(R.id.ambient)
@@ -115,11 +131,11 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         springX = SpringAnimation(glass, DynamicAnimation.TRANSLATION_X)
         springY = SpringAnimation(glass, DynamicAnimation.TRANSLATION_Y)
         for (s in arrayOf(springX, springY)) {
-            s.spring = SpringForce().setStiffness(260f).setDampingRatio(0.58f)
+            s.spring = SpringForce().setStiffness(340f).setDampingRatio(0.82f)
         }
 
         if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), REQ_STORAGE)
+            storagePermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
     }
 
@@ -128,25 +144,62 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         reload()
     }
 
-    override fun onResume() {
-        super.onResume()
-        // Back from a game: Continue order and autosave hints may have changed.
-        if (loaded) refreshShelves()
-    }
+    // ---- metadata scraper ------------------------------------------------------------------------
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_STORAGE) reload()
+    private fun scanMetadata(force: Boolean, showToast: Boolean) {
+        val snapshot = games.toList()
+        if (snapshot.isEmpty()) return
+        if (metadataScanRunning) {
+            metadataRescanPending = true
+            metadataForcePending = metadataForcePending || force
+            return
+        }
+        metadataScanRunning = true
+        if (showToast) Toast.makeText(this, R.string.metadata_started, Toast.LENGTH_SHORT).show()
+        metadataLoader.execute {
+            val changed = ArrayList<Game>()
+            for (game in snapshot) {
+                try {
+                    if (MetadataScraper.refresh(applicationContext, game, force)) changed.add(game)
+                } catch (e: Exception) {
+                    android.util.Log.w("RetroMetadata", "Metadata lookup failed for ${game.title}", e)
+                }
+            }
+            main.post {
+                metadataScanRunning = false
+                if (!isFinishing && !isDestroyed) {
+                    changed.forEach(covers::invalidate)
+                    if (changed.isNotEmpty()) {
+                        shelves.forEach { it.adapter.submit(it.adapter.games) }
+                        focusedGame?.let { showHero(it, force = true) }
+                    }
+                    if (showToast) {
+                        val message = if (changed.isEmpty()) getString(R.string.metadata_none)
+                            else resources.getQuantityString(R.plurals.metadata_done, changed.size, changed.size)
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    }
+                    if (metadataRescanPending) {
+                        val pendingForce = metadataForcePending
+                        metadataRescanPending = false
+                        metadataForcePending = false
+                        scanMetadata(force = pendingForce, showToast = false)
+                    }
+                }
+            }
+        }
     }
 
     // ---- data ------------------------------------------------------------------------------------
 
     private fun reload() {
+        val request = ++reloadGeneration
         val canRead = checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         val app = applicationContext
         loader.execute {
             val fresh = Library.load(app, canRead)
-            main.post { applyGames(fresh) }
+            main.post {
+                if (request == reloadGeneration && !isFinishing && !isDestroyed) applyGames(fresh)
+            }
         }
     }
 
@@ -159,6 +212,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         }
         loaded = true
         refreshShelves()
+        scanMetadata(force = false, showToast = false)
     }
 
     private fun refreshShelves() {
@@ -166,7 +220,9 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         val byId = games.associateBy { it.id }
         val lists = linkedMapOf(
             Kind.CONTINUE to prefs.recents().mapNotNull { byId[it] }.filter { it.installed },
-            Kind.NES to games,
+            Kind.NES to games.filter { it.system == ConsoleSystem.NES },
+            Kind.GBA to games.filter { it.system == ConsoleSystem.GBA },
+            Kind.SNES to games.filter { it.system == ConsoleSystem.SNES },
             Kind.FAVOURITES to games.filter { it.id in favourites },
         ).filterValues { it.isNotEmpty() }
 
@@ -202,9 +258,13 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
             val v = inflater.inflate(R.layout.item_shelf, shelfColumn, false)
             v.findViewById<TextView>(R.id.shelfLabel).setText(kind.label)
             val row = v.findViewById<RecyclerView>(R.id.shelfRow)
-            row.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-            row.itemAnimator = null
+            val rowLayout = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+            rowLayout.initialPrefetchItemCount = 4
+            row.layoutManager = rowLayout
+            row.setHasFixedSize(true)
+            row.isNestedScrollingEnabled = false
             row.setItemViewCacheSize(4)
+            row.itemAnimator = null
             val adapter = TileAdapter(this, index)
             row.adapter = adapter
             adapter.submit(list)
@@ -294,7 +354,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
 
     override fun stableId(game: Game): Long = ids.getOrPut(game.id) { ids.size.toLong() + 1 }
 
-    override fun generatedCover(game: Game) = CoverDrawable(game.title, game.baseColor, outfit, density)
+    override fun generatedCover(game: Game) = CoverDrawable(game.title, game.baseColor, outfit, density, game.system.displayName)
 
     override fun onTileFocused(shelf: Int, position: Int, card: View) {
         val s = shelves.getOrNull(shelf) ?: return
@@ -306,8 +366,9 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         val targetY = -s.view.top.toFloat()
         if (targetY != columnTargetY || shelfColumn.translationY != targetY) {
             columnTargetY = targetY
-            shelfColumn.animate().translationY(targetY).setDuration(280)
-                .setInterpolator(DecelerateInterpolator(1.6f)).start()
+            shelfColumn.animate().cancel()
+            shelfColumn.animate().translationY(targetY).setDuration(220)
+                .setInterpolator(DecelerateInterpolator(1.4f)).start()
         }
 
         // Tile rect in root coordinates from layout positions (ignores the scale and column animations),
@@ -346,7 +407,10 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
 
     override fun onTileVertical(shelf: Int, card: View, up: Boolean): Boolean {
         val target = shelf + if (up) -1 else 1
-        val dest = shelves.getOrNull(target) ?: return true   // nothing above or below: stay put
+        val dest = shelves.getOrNull(target) ?: run {
+            if (up && shelf == 0) findViewById<View>(R.id.addRoms).requestFocus()
+            return true
+        }
         // tvOS style: land on the tile nearest horizontally.
         val from = Rect(0, 0, card.width, card.height)
         root.offsetDescendantRectToMyCoords(card, from)
@@ -384,7 +448,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
                 }
                 // Catalog games are checked against the catalog checksum before every launch.
                 if (game.fromCatalog && game.sha256.isNotEmpty() &&
-                    runCatching { Library.sha256Hex(rom.readBytes()) }.getOrNull() != game.sha256) {
+                    runCatching { Library.sha256File(rom) }.getOrNull() != game.sha256) {
                     game.error = getString(R.string.error_checksum)
                     updateHeroState(game)
                     return
@@ -419,6 +483,8 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
     // ---- hero ------------------------------------------------------------------------------------
 
     private fun showHero(game: Game, force: Boolean) {
+        heroText.animate().cancel()
+        heroArt.animate().cancel()
         val changed = game !== heroGame
         if (!changed && !force) return
         heroGame = game
@@ -440,9 +506,10 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
 
     private fun bindHero(game: Game) {
         heroKicker.text = if (game.fromCatalog) {
-            getString(R.string.kicker_catalog) + if (game.license.isNotEmpty()) " · " + game.license else ""
+            getString(R.string.kicker_catalog, game.system.displayName) +
+                if (game.license.isNotEmpty()) " · " + game.license else ""
         } else {
-            getString(R.string.kicker_local)
+            getString(R.string.kicker_local, game.system.displayName)
         }
         heroTitle.text = game.title
         val players = when {
@@ -452,8 +519,10 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         }
         heroMeta.text = listOf(game.author, game.year, game.genre, players).filter { it.isNotEmpty() }.joinToString("  ·  ")
         heroMeta.visibility = if (heroMeta.text.isEmpty()) View.GONE else View.VISIBLE
-        heroDescription.text = if (game.fromCatalog) game.description
-            else getString(R.string.local_description, game.romFile?.absolutePath ?: "")
+        heroDescription.text = game.description.ifBlank {
+            if (game.fromCatalog) "" else getString(R.string.local_description, game.romFile?.absolutePath ?: "")
+        }
+        heroDescription.maxLines = if (game.description.isNotBlank()) 2 else 3
         updateHeroState(game)
         bindHeroArt(game)
     }
@@ -508,6 +577,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
 
     private fun setAmbient(color: Int) {
         if (color == ambientColor) return
+        ambient.animate().cancel()
         val first = ambientColor == 0
         ambientColor = color
         val apply = {
@@ -532,7 +602,13 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         glass.animate().alpha(0f).setDuration(160).start()
     }
 
-    companion object {
-        private const val REQ_STORAGE = 1
+    override fun onDestroy() {
+        reloadGeneration++
+        loader.shutdownNow()
+        metadataLoader.shutdownNow()
+        if (::covers.isInitialized) covers.close()
+        super.onDestroy()
     }
-}
+
+
+}`n

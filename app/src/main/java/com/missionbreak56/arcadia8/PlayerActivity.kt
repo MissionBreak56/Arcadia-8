@@ -1,5 +1,6 @@
-package io.github.udhaykumarbala.retro
+package com.missionbreak56.arcadia8
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -49,8 +50,16 @@ class PlayerActivity : ComponentActivity() {
     private lateinit var menuAspect: TextView
     private lateinit var menuFilter: TextView
     private lateinit var menuLoad: TextView
+    private lateinit var menuSlot: TextView
+    private lateinit var slotOne: TextView
+    private lateinit var slotTwo: TextView
+    private lateinit var slotThree: TextView
+    private var selectedSlot = 1
+    private val triggerHeld = Array(PORTS) { BooleanArray(2) }
 
     private lateinit var key: String
+    private lateinit var consoleSystem: ConsoleSystem
+    private lateinit var controllerProfiles: ControllerProfiles
     private var ready = false
     private var failed = false
     private var quitting = false
@@ -82,6 +91,10 @@ class PlayerActivity : ComponentActivity() {
         menuAspect = findViewById(R.id.menuAspect)
         menuFilter = findViewById(R.id.menuFilter)
         menuLoad = findViewById(R.id.menuLoad)
+        menuSlot = findViewById(R.id.menuSlot)
+        slotOne = findViewById(R.id.slotOne)
+        slotTwo = findViewById(R.id.slotTwo)
+        slotThree = findViewById(R.id.slotThree)
         hideSystemUi()
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -89,6 +102,9 @@ class PlayerActivity : ComponentActivity() {
         smooth = prefs.getBoolean(PREF_SMOOTH, false)
 
         key = intent.getStringExtra(EXTRA_KEY) ?: run { finish(); return }
+        consoleSystem = ConsoleSystem.fromId(intent.getStringExtra(EXTRA_SYSTEM))
+        controllerProfiles = ControllerProfiles(this)
+        menuAspect.visibility = if (consoleSystem == ConsoleSystem.NES) View.VISIBLE else View.GONE
         val title = intent.getStringExtra(EXTRA_TITLE) ?: ""
         val rom = File(intent.getStringExtra(EXTRA_ROM) ?: "")
         loadingTitle.text = title
@@ -101,7 +117,7 @@ class PlayerActivity : ComponentActivity() {
 
         val sram = Paths.sram(this, key).takeIf { it.isFile }?.let { runCatching { it.readBytes() }.getOrNull() }
         val data = GLRetroViewData(this).apply {
-            coreFilePath = File(applicationInfo.nativeLibraryDir, CORE_LIB).absolutePath
+            coreFilePath = File(applicationInfo.nativeLibraryDir, consoleSystem.coreLibrary).absolutePath
             gameFilePath = rom.absolutePath
             systemDirectory = Paths.system(this@PlayerActivity).absolutePath
             savesDirectory = Paths.saves(this@PlayerActivity).absolutePath
@@ -130,6 +146,9 @@ class PlayerActivity : ComponentActivity() {
         findViewById<View>(R.id.menuResume).setOnClickListener { closeMenu() }
         findViewById<View>(R.id.menuSave).setOnClickListener { saveSlot() }
         menuLoad.setOnClickListener { loadSlot() }
+        slotOne.setOnClickListener { selectedSlot = 1; updateMenuLabels() }
+        slotTwo.setOnClickListener { selectedSlot = 2; updateMenuLabels() }
+        slotThree.setOnClickListener { selectedSlot = 3; updateMenuLabels() }
         findViewById<View>(R.id.menuReset).setOnClickListener {
             runCatching { retroView.reset(false) }
             closeMenu()
@@ -144,13 +163,13 @@ class PlayerActivity : ComponentActivity() {
      * No overscan crop, so the full 240 lines scale exactly 3x to 720p. "4:3" fills 960x720 centred;
      * "PP" (pixel perfect) is 768x720, an exact 3x in both directions.
      */
-    private fun coreVariables() = arrayOf(
+    private fun coreVariables(): Array<Variable> = if (consoleSystem == ConsoleSystem.NES) arrayOf(
         Variable("fceumm_aspect", if (pixelPerfect) "PP" else "4:3"),
         Variable("fceumm_overscan_v_top", "0"),
         Variable("fceumm_overscan_v_bottom", "0"),
         Variable("fceumm_overscan_h_left", "0"),
         Variable("fceumm_overscan_h_right", "0"),
-    )
+    ) else emptyArray()
 
     private fun shaderConfig(): ShaderConfig = if (smooth) ShaderConfig.Default else ShaderConfig.Sharp
 
@@ -251,14 +270,14 @@ class PlayerActivity : ComponentActivity() {
     private fun saveSlot() {
         val ok = runCatching {
             val state = retroView.serializeState(false)
-            state.isNotEmpty() && Paths.writeAtomic(Paths.slotState(this, key), state)
+            state.isNotEmpty() && Paths.writeAtomic(Paths.slotState(this, key, selectedSlot), state)
         }.getOrDefault(false)
         closeMenu()
         showOsd(getString(if (ok) R.string.osd_saved else R.string.osd_save_failed))
     }
 
     private fun loadSlot() {
-        val file = Paths.slotState(this, key)
+        val file = Paths.slotState(this, key, selectedSlot)
         if (!file.isFile) {
             showOsd(getString(R.string.osd_no_state))
             return
@@ -292,7 +311,21 @@ class PlayerActivity : ComponentActivity() {
     private fun updateMenuLabels() {
         menuAspect.setText(if (pixelPerfect) R.string.menu_aspect_pp else R.string.menu_aspect_43)
         menuFilter.setText(if (smooth) R.string.menu_filter_smooth else R.string.menu_filter_sharp)
-        menuLoad.alpha = if (Paths.slotState(this, key).isFile) 1f else 0.45f
+        val stateFiles = (1..3).map { Paths.slotState(this, key, it).isFile }
+        menuSlot.text = getString(R.string.menu_slot_selected, selectedSlot)
+        listOf(slotOne, slotTwo, slotThree).forEachIndexed { index, view ->
+            val slot = index + 1
+            view.text = getString(R.string.save_slot_status, slot, getString(if (stateFiles[index]) R.string.save_slot_saved else R.string.save_slot_empty))
+            view.alpha = if (slot == selectedSlot) 1f else 0.72f
+            view.isSelected = slot == selectedSlot
+        }
+        menuSaveLabel()
+        menuLoad.alpha = if (stateFiles[selectedSlot - 1]) 1f else 0.45f
+    }
+
+    private fun menuSaveLabel() {
+        findViewById<TextView>(R.id.menuSave).text = getString(R.string.menu_save_slot, selectedSlot)
+        menuLoad.text = getString(R.string.menu_load_slot, selectedSlot)
     }
 
     private fun toggleAspect() {
@@ -318,6 +351,7 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- input -----------------------------------------------------------------------------------
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
         val down = event.action == KeyEvent.ACTION_DOWN
@@ -352,7 +386,7 @@ class PlayerActivity : ComponentActivity() {
                 if (first) finish()
                 return true
             }
-            return mapKey(code) != null || super.dispatchKeyEvent(event)
+            return controllerProfiles.mapKey(consoleSystem, code) != null || super.dispatchKeyEvent(event)
         }
 
         val port = portOf(event)
@@ -369,8 +403,8 @@ class PlayerActivity : ComponentActivity() {
             return true
         }
 
-        val target = mapKey(code) ?: return super.dispatchKeyEvent(event)
-        if (target == UNMAPPED || event.repeatCount > 0) return true
+        val target = controllerProfiles.mapKey(consoleSystem, code) ?: return super.dispatchKeyEvent(event)
+        if (target == ControllerProfiles.UNMAPPED || event.repeatCount > 0) return true
         press(port, target, down)
         return true
     }
@@ -383,11 +417,12 @@ class PlayerActivity : ComponentActivity() {
         val port = portOf(event.device)
         val x = axisToDpad(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_X))
         val y = axisToDpad(event.getAxisValue(MotionEvent.AXIS_HAT_Y), event.getAxisValue(MotionEvent.AXIS_Y))
-        if (x != dpadX[port] || y != dpadY[port]) {
-            dpadX[port] = x
-            dpadY[port] = y
-            retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, x.toFloat(), y.toFloat(), port)
-        }
+        updateAxis(port, dpadX[port], x, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        updateAxis(port, dpadY[port], y, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN)
+        dpadX[port] = x
+        dpadY[port] = y
+        updateTrigger(port, 0, maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)), KeyEvent.KEYCODE_BUTTON_L2)
+        updateTrigger(port, 1, maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)), KeyEvent.KEYCODE_BUTTON_R2)
         return true
     }
 
@@ -395,6 +430,24 @@ class PlayerActivity : ComponentActivity() {
         abs(hat) > 0.5f -> if (hat > 0) 1 else -1
         abs(stick) > STICK_DEADZONE -> if (stick > 0) 1 else -1
         else -> 0
+    }
+
+    /** Routes analog-stick directions through the same per-console remapping as physical D-pad keys. */
+    private fun updateAxis(port: Int, previous: Int, next: Int, negativeKey: Int, positiveKey: Int) {
+        if (previous == next) return
+        fun mapped(value: Int): Int? = if (value == 0) null else
+            controllerProfiles.mapKey(consoleSystem, if (value < 0) negativeKey else positiveKey)
+                ?.takeIf { it != ControllerProfiles.UNMAPPED }
+        mapped(previous)?.let { press(port, it, false) }
+        mapped(next)?.let { press(port, it, true) }
+    }
+
+    private fun updateTrigger(port: Int, index: Int, value: Float, physicalKey: Int) {
+        val down = value > 0.55f
+        if (triggerHeld[port][index] == down) return
+        val mapped = controllerProfiles.mapKey(consoleSystem, physicalKey)
+        if (mapped != null && mapped != ControllerProfiles.UNMAPPED) press(port, mapped, down)
+        triggerHeld[port][index] = down
     }
 
     private fun press(port: Int, retroKey: Int, down: Boolean) {
@@ -416,11 +469,10 @@ class PlayerActivity : ComponentActivity() {
                 if (counts.valueAt(i) > 0) retroView.sendKeyEvent(KeyEvent.ACTION_UP, counts.keyAt(i), port)
             }
             counts.clear()
-            if (dpadX[port] != 0 || dpadY[port] != 0) {
-                retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, 0f, 0f, port)
-            }
             dpadX[port] = 0
             dpadY[port] = 0
+            triggerHeld[port][0] = false
+            triggerHeld[port][1] = false
             selectHeld[port] = false
             startHeld[port] = false
         }
@@ -457,37 +509,19 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_KEY = "key"
         const val EXTRA_TITLE = "title"
         const val EXTRA_ROM = "rom"
+        const val EXTRA_SYSTEM = "system"
 
-        private const val CORE_LIB = "libfceumm_libretro_android.so"
         private const val PREFS = "player"
         private const val PREF_PIXEL_PERFECT = "pixel_perfect"
         private const val PREF_SMOOTH = "smooth"
         private const val PORTS = 4
         private const val STICK_DEADZONE = 0.5f
-        private const val UNMAPPED = -1
-
-        /**
-         * Android key code to the key code LibretroDroid understands as the RetroPad button (it maps
-         * BUTTON_A to RetroPad A, BUTTON_B to RetroPad B). fceumm reads RetroPad A/B as NES A/B.
-         * Returns UNMAPPED for gamepad buttons the NES has no use for, null for keys the system should get.
-         */
-        fun mapKey(code: Int): Int? = when (code) {
-            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_B
-            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_Y,
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> KeyEvent.KEYCODE_BUTTON_A
-            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> KeyEvent.KEYCODE_BUTTON_START
-            KeyEvent.KEYCODE_BUTTON_SELECT -> KeyEvent.KEYCODE_BUTTON_SELECT
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> code
-            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2,
-            KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR -> UNMAPPED
-            else -> null
-        }
 
         fun intent(context: Context, game: Game): Intent =
             Intent(context, PlayerActivity::class.java)
                 .putExtra(EXTRA_KEY, game.key)
                 .putExtra(EXTRA_TITLE, game.title)
                 .putExtra(EXTRA_ROM, game.romFile?.absolutePath)
+                .putExtra(EXTRA_SYSTEM, game.system.id)
     }
-}
+}`n

@@ -27,3 +27,19 @@ keystore.properties
 
 # local build helpers, not published
 app/build-on-*.sh
+
+# Local ROM dumps and emulator test data (never publish)
+app/src/main/assets/roms/
+*.gba
+*.gb
+*.gbc
+*.sfc
+*.smc
+*.nds
+*.iso
+*.rom
+
+# Local build status, backups and UIAutomator dumps
+/IMPLEMENTATION_STATUS.md
+/Arcadia8-ui-controls-duplicate-backup/
+/*.xml

@@ -1,4 +1,4 @@
-package io.github.udhaykumarbala.retro
+package com.missionbreak56.arcadia8
 
 import android.graphics.Canvas
 import android.graphics.Color
@@ -24,6 +24,7 @@ class CoverDrawable(
     private val color: Int,
     private val typeface: Typeface,
     private val density: Float,
+    private val systemLabel: String = "NES",
 ) : Drawable() {
 
     private val bg = Paint()
@@ -87,7 +88,7 @@ class CoverDrawable(
         }
 
         val pad = w * 0.09f
-        canvas.drawText("NES", b.left + pad, b.top + pad + label.textSize, label)
+        canvas.drawText(systemLabel.uppercase(), b.left + pad, b.top + pad + label.textSize, label)
         layout?.let {
             canvas.save()
             canvas.translate(b.left + pad, b.bottom - pad - it.height)
@@ -101,4 +102,4 @@ class CoverDrawable(
     override fun setColorFilter(colorFilter: ColorFilter?) {}
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.OPAQUE
-}
+}`n

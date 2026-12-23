@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="28"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF000000">
+    >
 
     <!-- Ambient glow in the colour of the focused game. -->
     <View
@@ -12,13 +14,74 @@
         android:layout_height="match_parent"
         android:alpha="0" />
 
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="60dp"
+        android:layout_marginTop="12dp"
+        android:elevation="24dp"
+        android:orientation="horizontal"
+        tools:ignore="ButtonStyle">
+
+        <Button
+            android:id="@+id/addRoms"
+            android:layout_width="200dp"
+            android:layout_height="54dp"
+            android:layout_marginEnd="14dp"
+            android:text="@string/add_roms"
+            android:textAllCaps="false"
+            android:textColor="@drawable/pill_text"
+            android:textSize="16sp"
+            android:fontFamily="@font/outfit"
+            android:background="@drawable/tv_button_bg"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:minHeight="54dp"
+            android:focusable="true"
+            android:clickable="true" />
+
+        <Button
+            android:id="@+id/controllerSettings"
+            android:layout_width="220dp"
+            android:layout_height="54dp"
+            android:text="@string/controller_settings"
+            android:textAllCaps="false"
+            android:textColor="@drawable/pill_text"
+            android:textSize="16sp"
+            android:fontFamily="@font/outfit"
+            android:background="@drawable/tv_button_bg"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:minHeight="54dp"
+            android:focusable="true"
+            android:clickable="true" />
+
+        <Button
+            android:id="@+id/scrapeMetadata"
+            android:layout_width="210dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="14dp"
+            android:text="@string/scrape_metadata"
+            android:textAllCaps="false"
+            android:textColor="@drawable/pill_text"
+            android:textSize="16sp"
+            android:fontFamily="@font/outfit"
+            android:background="@drawable/tv_button_bg"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:minHeight="54dp"
+            android:focusable="true"
+            android:clickable="true" />
+    </LinearLayout>
+
     <!-- Hero art for the focused game (4:3). -->
     <ImageView
         android:id="@+id/heroArt"
         android:layout_width="320dp"
         android:layout_height="240dp"
         android:layout_gravity="top|end"
-        android:layout_marginTop="36dp"
+        android:layout_marginTop="104dp"
         android:layout_marginEnd="56dp"
         android:background="@drawable/tile_bg"
         android:scaleType="centerCrop"
@@ -30,7 +93,7 @@
         android:layout_width="500dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="60dp"
-        android:layout_marginTop="44dp"
+        android:layout_marginTop="108dp"
         android:orientation="vertical"
         android:alpha="0">
 
@@ -88,7 +151,7 @@
 
             <TextView
                 style="@style/KeyCap"
-                android:text="A" />
+                android:text="@string/controller_action_a" />
 
             <TextView
                 android:id="@+id/hintPrimary"
@@ -96,7 +159,7 @@
 
             <TextView
                 style="@style/KeyCap"
-                android:text="Y" />
+                android:text="@string/controller_action_y" />
 
             <TextView
                 android:id="@+id/hintFavourite"
@@ -164,7 +227,7 @@
     </LinearLayout>
 
     <!-- The single floating glass highlight that springs between tiles. -->
-    <io.github.udhaykumarbala.retro.GlassView
+    <com.missionbreak56.arcadia8.GlassView
         android:id="@+id/glass"
         android:layout_width="10dp"
         android:layout_height="10dp"

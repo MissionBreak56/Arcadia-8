@@ -1,12 +1,11 @@
-# Retro
+# Arcadia 8
 
-An open source retro gaming app for Android TV with a tvOS style game browser and a built in NES player.
+An independent Android TV retro gaming app with NES, Game Boy Advance and Super Nintendo support. Android package: `com.missionbreak56.arcadia8`.
 It is made for low end TVs: it runs well on a 32 bit, 1 GB RAM, GLES 2.0 only television.
 
 ## What it does
 
-- **Library**: a hero area for the focused game (cover art, title, author, year, genre, players, description)
-  and horizontal shelves below it: **Continue** (recently played), **NES** (everything) and **Favourites**.
+- **Library**: a hero area for the focused game and separate shelves for **Continue**, **NES**, **Game Boy Advance**, **Super Nintendo** and **Favourites**.
   Pitch black background, Outfit type, an ambient glow in the focused game's colour and one glass
   highlight that springs between tiles.
 - **Free homebrew catalog**: games listed in `catalog/nes.json` show a **Get** label. Press A to download
@@ -16,12 +15,8 @@ It is made for low end TVs: it runs well on a 32 bit, 1 GB RAM, GLES 2.0 only te
   short lived signed link), only when you ask, with a back off when itch.io rate limits. If the file no longer
   matches the catalog checksum (the author uploaded a new build), it is shown as "Updated by author, not
   verified" and is not installed. Installed catalog games are checked again before every launch.
-- **Your own files**: `.nes` files in `/sdcard/Roms/NES/` show up automatically with a generated cover. A file
-  that matches a catalog entry is used directly, without a download.
-- **Built in player**: [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) with the
-  [fceumm](https://github.com/libretro/libretro-fceumm) libretro core. 4:3 or pixel perfect, sharp or smooth
-  filtering, save states, battery saves, and an automatic save when you leave a game so the next launch
-  continues where you stopped.
+- **Your own files**: `.nes`, `.gba`, `.sfc` and `.smc` files are scanned from `/sdcard/Roms/NES/`, `/sdcard/Roms/GBA/` and `/sdcard/Roms/SNES/`. The built-in TV-friendly file explorer also browses internal/shared storage, opens Downloads, imports individual ROMs and extracts compatible ROMs from ZIP files.
+- **Built in players**: [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) with FCEUmm for NES, mGBA for GBA and Snes9x for SNES. Three manual save-state slots, battery saves and automatic resume are available per game.
 
 ## Controls
 
@@ -36,8 +31,7 @@ It is made for low end TVs: it runs well on a 32 bit, 1 GB RAM, GLES 2.0 only te
 
 ### In game
 
-The mapping is positional (Nintendo layout): the bottom and left face buttons are NES **B**, the right and top
-face buttons are NES **A**, just like the B and A buttons sit on an NES pad.
+The default mapping follows a Nintendo-style layout. Open **Controller setup** in the library to remap physical buttons and analog-stick directions. Profiles are saved separately for NES, GBA and SNES.
 
 | NES | Xbox controller | TV remote |
 | --- | --- | --- |
@@ -50,15 +44,12 @@ face buttons are NES **A**, just like the B and A buttons sit on an NES pad.
 
 Each additional controller plays as the next player (player 2 is the second pad).
 
-The in-game menu has **Resume**, **Save state**, **Load state**, **Reset**, **Aspect** (4:3 or pixel
-perfect), **Filter** (sharp or smooth) and **Quit to library**. Leaving a game in any way (Quit, Home,
+The in-game menu has **Resume**, a selector for three independent save slots, **Save state**, **Load state**, **Reset**, **Aspect** (NES only), **Filter** and **Quit to library**. Leaving a game in any way (Quit, Home,
 switching apps) saves an automatic state; the game's tile then says **Continue**.
 
 ### Display
 
-Overscan is not cropped, so the NES picture's 240 lines scale exactly 3x to 720 lines on a 720p TV. In 4:3 mode
-the picture is 960x720, centred; in pixel perfect mode it is 768x720 (exact 3x both ways). The sharp filter keeps
-pixels crisp at the non integer horizontal scale of 4:3.
+NES display settings retain the original 4:3 and pixel-perfect modes. GBA and SNES use their core defaults.
 
 ## Known limitations
 
@@ -69,29 +60,9 @@ pixels crisp at the non integer horizontal scale of 4:3.
 - itch.io downloads use the same endpoint as the site's Download button, which is not a documented API. It may
   rate limit or change.
 
-## Module card
+## Standalone app
 
-Retro shows as a module card in the [tv-vibehack](https://github.com/Gathin23/tv-vibehack) launcher: a card
-named **Retro** with the caption "NES games" in amber. The launcher asks before it shows the card.
-
-The declaration is two parts of `app/src/main/AndroidManifest.xml`, both on `LibraryActivity` (the exported
-activity that already has `LEANBACK_LAUNCHER`):
-
-```xml
-<intent-filter>
-    <action android:name="android.intent.action.MAIN" />
-    <category android:name="com.gathin.tvhome.category.DOCK_CARD" />
-</intent-filter>
-<meta-data
-    android:name="com.gathin.tvhome.card"
-    android:resource="@xml/module_card" />
-```
-
-and `app/src/main/res/xml/module_card.xml`:
-
-```xml
-<card spec="1" label="Retro" caption="NES games" accent="#E8A33D" />
-```
+Arcadia 8 is independent and starts from the Android TV launcher through its own `LEANBACK_LAUNCHER` activity. It has no runtime dependency on tv-vibehack.
 
 ### Verifying a release APK
 
@@ -103,38 +74,28 @@ shasum -a 256 retro-release.apk                 # or: sha256sum retro-release.ap
 apksigner verify -print-certs retro-release.apk  # from the Android SDK build-tools
 ```
 
-The first value must match the release's APK SHA-256, and the `Signer #1 certificate SHA-256 digest` line must
-read:
-
-```
-0202281bb726dbc12b82622dee50a278656128a82204db3cf055f8f5c006e405
-```
-
-Every release of Retro is signed with this same key. Do not install an APK signed with any other key as Retro.
+The debug APK produced in this working copy is signed with the PC's existing Android debug key. It is not a release build and must not be treated as an official signed release.
 
 ## Legal policy
 
 - **No commercial ROMs.** This project does not ship, link to or help find copyrighted games.
-- The catalog only lists **free homebrew** whose authors allow free distribution. The app does not host or
-  bundle any game: it downloads each one from the author's own `download_url` and verifies it against the
-  checksum in the catalog. Each entry records its license and source page.
-- You can add **your own dumps** of cartridges you own to `/sdcard/Roms/NES/`.
-- ROM files are never committed to this repository and never packaged in the APK.
+- The catalog only lists **free homebrew** whose authors allow free distribution. Catalog downloads come from each author's own `download_url` and are verified against the checksum in the catalog. Each entry records its license and source page.
+- You can add **your own dumps** of cartridges you own to `/sdcard/Roms/NES/`, `/sdcard/Roms/GBA/` and `/sdcard/Roms/SNES/`.
+- Personal ROM dumps are local data and must not be committed or redistributed. ROM files are intentionally excluded from this source repository; import your own legally obtained files into the app.
 
 ## Repository layout
 
 ```
 LICENSE                 GPL-3.0
-catalog/nes.json        game catalog (metadata only), bundled into the APK at build time when present
+catalog/*.json           per-console game catalogs (metadata only), bundled into the APK at build time when present
 app/                    the Android app (Gradle project)
-  cores/fetch-cores.sh  downloads the fceumm core from the libretro buildbot
-  cores/SHA256SUMS      checksums of the cores used by the last build
-  src/main/res/xml/module_card.xml   the module card for the tv-vibehack launcher
+  cores/fetch-cores.sh  downloads FCEUmm, mGBA and Snes9x for both Android ABIs
+  cores/SHA256SUMS      checksums of the native cores used by the last build
 ```
 
 ### Catalog schema
 
-`catalog/nes.json` is an array (or `{"games": [...]}`) of objects:
+Each `catalog/<system>.json` is an array (or `{"games": [...]}`) of objects. GBA and SNES catalogs are currently empty; local ROM scanning is supported for both.
 
 `id`, `title`, `author`, `year`, `genre`, `players`, `description`, `license`, `redistribution`,
 `source_page`, `download_url`, `zip_entry` (optional: the `.nes` inside a zip download), `rom_sha256`,
@@ -146,14 +107,13 @@ Requirements: JDK 17 and the Android SDK (platform 34, build tools 34).
 
 ```sh
 cd app
-cores/fetch-cores.sh            # fetch the fceumm core for armeabi-v7a and arm64-v8a
+cores/fetch-cores.sh            # fetch all three cores for armeabi-v7a and arm64-v8a
 ./gradlew assembleDebug         # app/build/outputs/apk/debug/retro-debug.apk
 ```
 
 Install with `adb install -r`.
 
-Debug builds are signed with a local debug key (`app/keystore/debug.keystore`, generated on the first build and
-never committed). Release builds (`./gradlew assembleRelease`) are signed
+Debug builds use the existing Android user debug key at `~/.android/debug.keystore`. Release builds (`./gradlew assembleRelease`) are signed
 with a private key that is not part of this repository. Point the build at it with `app/keystore.properties`
 (ignored by git):
 
@@ -167,19 +127,17 @@ or with the `RETRO_RELEASE_STORE_FILE`, `RETRO_RELEASE_STORE_PASSWORD_FILE` and 
 environment variables. A release build without them stops with an error instead of producing an APK signed
 with another key.
 
-The APK contains native code for `armeabi-v7a` (32 bit ARM, the target TV) and `arm64-v8a`.
+The APK contains FCEUmm, mGBA and Snes9x native cores for `armeabi-v7a` (32-bit ARM) and `arm64-v8a`.
 
 ## Tested device
 
-Xiaomi Mi TV (MiTV-AXSO0): Android TV 9 (API 28), Amlogic txlx, 4x Cortex-A53 at 1.4 GHz, 32 bit only,
-Mali-450 (OpenGL ES 2.0), 1 GB RAM, 1280x720 UI. Xbox controller over USB or Bluetooth, plus the TV remote.
+Validated on a TCL 43S615-class Android TV (Android 11, 32-bit ARM) over wireless ADB: installation, library launch, GBA and SNES game launch/rendering, three GBA save-state slots (create and load), library navigation, file explorer, and controller-settings screen. Physical gamepad remapping and NES playback still require hands-on controller/ROM validation.
 
 ## Credits
 
 - [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) by Filippo Scognamiglio, GPL-3.0: the libretro
   frontend that powers Lemuroid.
-- [FCEUmm libretro core](https://github.com/libretro/libretro-fceumm), GPL-2.0-or-later, built by the
-  [libretro buildbot](https://buildbot.libretro.com/).
+- [FCEUmm](https://github.com/libretro/libretro-fceumm), [mGBA](https://github.com/libretro/mgba) and [Snes9x](https://github.com/libretro/snes9x) libretro cores, built by the [Libretro buildbot](https://buildbot.libretro.com/).
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, SIL Open Font License 1.1
   (see `app/FONT-LICENSE-OFL.txt`).
 - Visual design and the glass highlight are adapted from
