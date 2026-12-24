@@ -8,6 +8,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.Executors
 
 /**
@@ -86,13 +88,7 @@ class Covers(context: Context) {
         if (!file.isFile || file.length() == 0L) {
             val part = File(dir, game.key + ".img.part")
             try {
-                Net.download(
-                    game.coverUrl,
-                    part,
-                    4L * 1024 * 1024,
-                    connectTimeoutMs = 4_500,
-                    readTimeoutMs = 8_000,
-                )
+                downloadCover(game.coverUrl, part)
                 if (!part.isFile || part.length() == 0L || !part.renameTo(file)) return null
                 marker.writeText(game.coverUrl)
             } finally {
@@ -118,7 +114,49 @@ class Covers(context: Context) {
         return BitmapFactory.decodeFile(file.absolutePath, options)
     }
 
+    /**
+     * Downloads HTTPS artwork with bounded size and timeouts.
+     * Redirects are accepted only when the final URL remains HTTPS.
+     */
+    private fun downloadCover(url: String, target: File) {
+        require(url.startsWith("https://", ignoreCase = true)) { "Cover URL must use HTTPS" }
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 4_500
+            readTimeout = 8_000
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "image/*")
+            setRequestProperty("User-Agent", "Arcadia8/1.0")
+        }
+        try {
+            val status = connection.responseCode
+            require(status in 200..299) { "Cover request failed with HTTP $status" }
+            require(connection.url.protocol.equals("https", ignoreCase = true)) {
+                "Refusing non-HTTPS cover redirect"
+            }
+            val length = connection.contentLengthLong
+            require(length <= MAX_COVER_BYTES) { "Cover image exceeds size limit" }
+            connection.inputStream.buffered().use { input ->
+                target.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= MAX_COVER_BYTES) { "Cover image exceeds size limit" }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     companion object {
+        private const val MAX_COVER_BYTES = 4L * 1024 * 1024
+
         /** A vivid colour sampled from a tiny thumbnail, not from a full-size bitmap. */
         fun vividColor(src: Bitmap): Int {
             val sample = Bitmap.createScaledBitmap(src, 12, 12, true)
