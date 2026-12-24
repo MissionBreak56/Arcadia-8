@@ -24,7 +24,7 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.missionbreak56.arcadia8'
+        applicationId 'com.arcadia8.tv'
         minSdk 26
         // 28 keeps plain /sdcard access (legacy storage) for user ROMs in /sdcard/Roms/NES.
         targetSdk 28
