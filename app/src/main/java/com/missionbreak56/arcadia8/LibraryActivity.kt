@@ -33,7 +33,7 @@ import java.util.concurrent.Executors
  * tvOS style game browser: a hero area for the focused game, horizontal shelves below (Continue, NES,
  * Favourites) and one glass highlight that springs between tiles, over an ambient glow in the game's colour.
  */
-class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listener {
+class LibraryActivity : ComponentActivity(), TileAdapter.Host {
 
     private enum class Kind(val label: Int) {
         CONTINUE(R.string.shelf_continue), NES(R.string.shelf_nes), GBA(R.string.shelf_gba), SNES(R.string.shelf_snes), FAVOURITES(R.string.shelf_favourites)
@@ -61,7 +61,6 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
 
     override lateinit var covers: Covers
     private lateinit var prefs: Prefs
-    private lateinit var downloader: Downloader
     private lateinit var outfit: Typeface
 
     private val storagePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { reload() }
@@ -100,7 +99,6 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         outfit = resources.getFont(R.font.outfit)
         covers = Covers(this)
         prefs = Prefs(this)
-        downloader = Downloader(this, this)
         findViewById<View>(R.id.addRoms).setOnClickListener { startActivity(Intent(this, RomExplorerActivity::class.java)) }
         findViewById<View>(R.id.controllerSettings).setOnClickListener { startActivity(Intent(this, ControllerSettingsActivity::class.java)) }
         findViewById<View>(R.id.scrapeMetadata).setOnClickListener { scanMetadata(force = true, showToast = true) }
@@ -203,12 +201,12 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         }
     }
 
-    /** Keeps existing Game instances (they carry download progress) and adopts new ones. */
+    /** Keeps existing Game instances and adopts refreshed ROM file references. */
     private fun applyGames(fresh: List<Game>) {
         val old = games.associateBy { it.id }
         games = fresh.map { g ->
             val prev = old[g.id]
-            if (prev == null) g else prev.also { if (!it.downloading) it.romFile = g.romFile ?: it.romFile.takeIf { f -> f?.isFile == true } }
+            if (prev == null) g else prev.also { it.romFile = g.romFile ?: it.romFile.takeIf { f -> f?.isFile == true } }
         }
         loaded = true
         refreshShelves()
@@ -443,23 +441,13 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
                 if (rom == null || !rom.isFile) {
                     game.romFile = null
                     game.error = getString(R.string.error_missing)
-                    onDownloadFinished(game)
-                    return
-                }
-                // Catalog games are checked against the catalog checksum before every launch.
-                if (game.fromCatalog && game.sha256.isNotEmpty() &&
-                    runCatching { Library.sha256File(rom) }.getOrNull() != game.sha256) {
-                    game.error = getString(R.string.error_checksum)
-                    updateHeroState(game)
+                    refreshGameState(game)
                     return
                 }
                 game.error = null
                 prefs.markPlayed(game.id)
                 startActivity(PlayerActivity.intent(this, game))
             }
-            game.downloading -> Unit
-            game.manualOnly -> updateHeroState(game)
-            game.fromCatalog -> downloader.start(game)
         }
     }
 
@@ -468,15 +456,8 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         refreshShelves()
     }
 
-    // ---- Downloader.Listener ---------------------------------------------------------------------
-
-    override fun onDownloadProgress(game: Game) {
-        for (s in shelves) s.adapter.refreshState(game)
-        if (game === focusedGame) updateHeroState(game)
-    }
-
-    override fun onDownloadFinished(game: Game) {
-        for (s in shelves) s.adapter.refreshState(game)
+    private fun refreshGameState(game: Game) {
+        for (shelf in shelves) shelf.adapter.refreshState(game)
         if (game === focusedGame) updateHeroState(game)
     }
 
@@ -505,12 +486,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
     }
 
     private fun bindHero(game: Game) {
-        heroKicker.text = if (game.fromCatalog) {
-            getString(R.string.kicker_catalog, game.system.displayName) +
-                if (game.license.isNotEmpty()) " · " + game.license else ""
-        } else {
-            getString(R.string.kicker_local, game.system.displayName)
-        }
+        heroKicker.text = getString(R.string.kicker_local, game.system.displayName)
         heroTitle.text = game.title
         val players = when {
             game.players.isEmpty() -> ""
@@ -520,7 +496,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
         heroMeta.text = listOf(game.author, game.year, game.genre, players).filter { it.isNotEmpty() }.joinToString("  ·  ")
         heroMeta.visibility = if (heroMeta.text.isEmpty()) View.GONE else View.VISIBLE
         heroDescription.text = game.description.ifBlank {
-            if (game.fromCatalog) "" else getString(R.string.local_description, game.romFile?.absolutePath ?: "")
+            getString(R.string.local_description, game.romFile?.absolutePath ?: "")
         }
         heroDescription.maxLines = if (game.description.isNotBlank()) 2 else 3
         updateHeroState(game)
@@ -543,24 +519,12 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host, Downloader.Listen
     }
 
     private fun updateHeroState(game: Game) {
-        hintPrimary.text = when {
-            game.downloading -> if (game.progress > 0f) getString(R.string.downloading, (game.progress * 100).toInt())
-                else getString(R.string.download_waiting)
-            game.installed -> getString(
-                if (Paths.autoState(this, game.key).isFile) R.string.action_continue else R.string.action_play
-            )
-            game.manualOnly -> getString(R.string.action_author_page)
-            game.error != null -> getString(R.string.action_retry)
-            else -> getString(R.string.action_get)
-        }
+        hintPrimary.text = getString(
+            if (game.installed && Paths.autoState(this, game.key).isFile) R.string.action_continue else R.string.action_play
+        )
         hintFavourite.setText(if (isFavourite(game)) R.string.action_unfavourite else R.string.action_favourite)
-        val manual = game.manualOnly && !game.installed && game.error == null
-        heroStatus.setTextColor(if (manual) 0xB3FFFFFF.toInt() else 0xFFFF8A80.toInt())
-        heroStatus.text = when {
-            game.error != null -> game.error
-            manual -> getString(R.string.manual_hint, game.sourcePage.ifEmpty { game.downloadUrl })
-            else -> ""
-        }
+        heroStatus.setTextColor(0xFFFF8A80.toInt())
+        heroStatus.text = game.error ?: ""
         // Keep the hero clear of the shelves: one description line less while a status shows.
         val hasStatus = heroStatus.text.isNotEmpty()
         heroStatus.visibility = if (hasStatus) View.VISIBLE else View.GONE
