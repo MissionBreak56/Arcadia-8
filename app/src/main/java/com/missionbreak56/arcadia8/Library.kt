@@ -111,11 +111,4 @@ object Library {
         val hash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
         return hash to crc.value
     }
-
-    fun sha256File(file: File): String = fingerprint(file).first
-
-    fun sha256Hex(bytes: ByteArray): String {
-        val d = MessageDigest.getInstance("SHA-256").digest(bytes)
-        return d.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
-    }
-}`n
+}
