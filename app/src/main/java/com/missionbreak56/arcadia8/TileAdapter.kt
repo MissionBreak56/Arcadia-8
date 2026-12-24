@@ -178,13 +178,8 @@ class TileAdapter(
 
         fun bindState(game: Game) {
             favourite.visibility = if (host.isFavourite(game)) View.VISIBLE else View.GONE
-            badge.visibility = if (game.fromCatalog && !game.installed && !game.downloading && !game.manualOnly) View.VISIBLE else View.GONE
-            if (game.downloading) {
-                progress.visibility = View.VISIBLE
-                progressFill.scaleX = game.progress.coerceIn(0.02f, 1f)
-            } else {
-                progress.visibility = View.GONE
-            }
+            badge.visibility = View.GONE
+            progress.visibility = View.GONE
         }
     }
 
