@@ -85,8 +85,7 @@ object Library {
         val title = MetadataScraper.cleanRomTitle(file.nameWithoutExtension)
         val game = Game(
             id = id, title = title, author = "", year = "", genre = "", players = "",
-            description = "", license = "", sourcePage = "", downloadUrl = "", zipEntry = null,
-            sha256 = "", crc32 = crc, mapper = "", coverUrl = "", fromCatalog = false, system = system,
+            description = "", crc32 = crc, coverUrl = "", system = system,
         )
         // Older builds used CRC32 IDs. Move their battery/save-state files and library links once.
         val legacyId = "local:${system.id}:${"%08x".format(crc)}"
