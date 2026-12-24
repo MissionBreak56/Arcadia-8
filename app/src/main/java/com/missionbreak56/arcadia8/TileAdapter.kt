@@ -33,7 +33,7 @@ class TileAdapter(
     private data class ContentSnapshot(
         val title: String, val author: String, val year: String, val genre: String,
         val description: String, val coverUrl: String, val installed: Boolean,
-        val progress: Float, val error: String?, val ambient: Int, val fromCatalog: Boolean,
+        val error: String?, val ambient: Int,
     )
 
     private var snapshots: List<ContentSnapshot> = emptyList()
@@ -42,7 +42,7 @@ class TileAdapter(
 
     private fun snapshot(game: Game) = ContentSnapshot(
         game.title, game.author, game.year, game.genre, game.description, game.coverUrl,
-        game.installed, game.progress, game.error, game.ambient, game.fromCatalog,
+        game.installed, game.error, game.ambient,
     )
 
     init {
