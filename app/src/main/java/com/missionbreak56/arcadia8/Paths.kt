@@ -5,13 +5,11 @@ import android.os.Environment
 import java.io.File
 
 object Paths {
-    fun roms(c: Context) = dir(File(c.filesDir, "roms"))
     fun importedRoms(c: Context) = dir(File(c.filesDir, "imported-roms"))
     fun saves(c: Context) = dir(File(c.filesDir, "saves"))
     fun states(c: Context) = dir(File(c.filesDir, "states"))
     fun system(c: Context) = dir(File(c.filesDir, "system"))
     fun covers(c: Context) = dir(File(c.cacheDir, "covers"))
-    fun installedRom(c: Context, g: Game) = File(roms(c), g.key + "." + g.system.romExtension)
     fun sram(c: Context, key: String) = File(saves(c), "$key.srm")
     fun autoState(c: Context, key: String) = File(states(c), "$key.auto.state")
     fun slotState(c: Context, key: String, slot: Int = 1) = File(states(c), "$key.slot${slot.coerceIn(1, 3)}.state")
@@ -29,22 +27,6 @@ object Paths {
         val tmp = File(target.parentFile, target.name + ".tmp")
         return try {
             tmp.outputStream().use { it.write(bytes) }
-            tmp.renameTo(target) || run { target.delete(); tmp.renameTo(target) }
-        } catch (e: Exception) {
-            tmp.delete()
-            false
-        }
-    }
-
-    /** Stream a staged file into place without allocating its contents in memory. */
-    fun writeAtomic(target: File, source: File): Boolean {
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        return try {
-            source.inputStream().use { input ->
-                tmp.outputStream().buffered(64 * 1024).use { output ->
-                    input.copyTo(output, 64 * 1024)
-                }
-            }
             tmp.renameTo(target) || run { target.delete(); tmp.renameTo(target) }
         } catch (e: Exception) {
             tmp.delete()
@@ -76,4 +58,4 @@ object Paths {
             }
         }
     }
-}`n
+}
