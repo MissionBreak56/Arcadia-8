@@ -1,6 +1,6 @@
 # Arcadia 8
 
-An independent Android TV retro gaming app with NES, Game Boy Advance and Super Nintendo support. Android package: `com.missionbreak56.arcadia8`.
+An independent Android TV retro gaming app with NES, Game Boy Advance and Super Nintendo support. Android application ID: `com.arcadia8.tv`.
 It is made for low end TVs: it runs well on a 32 bit, 1 GB RAM, GLES 2.0 only television.
 
 ## Original project and attribution
