@@ -26,7 +26,6 @@ class ControllerProfiles(context: Context) {
         mappings(system).entries.firstOrNull { it.value == retroPadKeyCode }?.key
 
     fun reset(system: ConsoleSystem) { preferences.edit().remove(keyFor(system)).apply() }
-    fun resetAll() { preferences.edit().clear().apply() }
     fun mappings(system: ConsoleSystem): Map<Int, Int> = defaultMappings(system) + readMappings(system)
 
     private fun readMappings(system: ConsoleSystem): Map<Int, Int> {
@@ -86,4 +85,4 @@ class ControllerProfiles(context: Context) {
         const val UNMAPPED = -1
         private const val PREFS = "controller_profiles"
     }
-}`n
+}
