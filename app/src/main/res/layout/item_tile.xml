@@ -67,7 +67,6 @@
             android:paddingEnd="8dp"
             android:gravity="center"
             android:background="@drawable/badge_bg"
-            android:text="@string/badge_get"
             android:textColor="#FF111111"
             android:textSize="11sp"
             android:fontFamily="@font/outfit"
