@@ -18,14 +18,7 @@ Arcadia 8 is an independent derivative project, not the official upstream reposi
 - **Library**: a hero area for the focused game and separate shelves for **Continue**, **NES**, **Game Boy Advance**, **Super Nintendo** and **Favourites**.
   Pitch black background, Outfit type, an ambient glow in the focused game's colour and one glass
   highlight that springs between tiles.
-- **Free homebrew catalog**: games listed in `catalog/nes.json` show a **Get** label. Press A to download
-  the game from its author's own download link; the file is checked against the catalog's SHA-256 before it
-  is stored in app private storage.
-  Games hosted on itch.io are fetched the way the page's Download button does it (an empty POST returns a
-  short lived signed link), only when you ask, with a back off when itch.io rate limits. If the file no longer
-  matches the catalog checksum (the author uploaded a new build), it is shown as "Updated by author, not
-  verified" and is not installed. Installed catalog games are checked again before every launch.
-- **Your own files**: `.nes`, `.gba`, `.sfc` and `.smc` files are scanned from `/sdcard/Roms/NES/`, `/sdcard/Roms/GBA/` and `/sdcard/Roms/SNES/`. The built-in TV-friendly file explorer also browses internal/shared storage, opens Downloads, imports individual ROMs and extracts compatible ROMs from ZIP files.
+- **Your own files**: `.nes`, `.gba`, `.sfc` and `.smc` files are scanned from `/sdcard/Roms/NES/`, `/sdcard/Roms/GBA/` and `/sdcard/Roms/SNES/`. The built-in TV-friendly file explorer also browses internal/shared storage, opens Downloads and imports individual ROM files.
 - **Built in players**: [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) with FCEUmm for NES, mGBA for GBA and Snes9x for SNES. Three manual save-state slots, battery saves and automatic resume are available per game.
 
 ## Controls
@@ -35,7 +28,7 @@ Arcadia 8 is an independent derivative project, not the official upstream reposi
 | Action | Xbox controller | TV remote |
 | --- | --- | --- |
 | Move | D-pad or left stick | D-pad |
-| Play / Get | A | OK |
+| Play | A | OK |
 | Favourite | Y | Menu, or hold OK |
 | Back / exit | B | Back |
 
@@ -63,12 +56,7 @@ NES display settings retain the original 4:3 and pixel-perfect modes. GBA and SN
 
 ## Known limitations
 
-- **RAR downloads are not supported.** Sir Ababol is only distributed as a RAR archive, and the available
-  pure Java RAR readers carry the UnRAR license restriction, which does not fit GPL-3.0. The game is listed
-  with a link to the author's page: download it there and copy the `.nes` to `/sdcard/Roms/NES/`. Its
-  checksum matches the catalog entry, so it then appears as installed.
-- itch.io downloads use the same endpoint as the site's Download button, which is not a documented API. It may
-  rate limit or change.
+- The app does not provide an online game catalog or download ROMs. Add your own legally obtained ROM files through the built-in explorer or the supported ROM folders.
 
 ## Standalone app
 
@@ -89,7 +77,6 @@ The debug APK produced in this working copy is signed with the PC's existing And
 ## Legal policy
 
 - **No commercial ROMs.** This project does not ship, link to or help find copyrighted games.
-- The catalog only lists **free homebrew** whose authors allow free distribution. Catalog downloads come from each author's own `download_url` and are verified against the checksum in the catalog. Each entry records its license and source page.
 - You can add **your own dumps** of cartridges you own to `/sdcard/Roms/NES/`, `/sdcard/Roms/GBA/` and `/sdcard/Roms/SNES/`.
 - Personal ROM dumps are local data and must not be committed or redistributed. ROM files are intentionally excluded from this source repository; import your own legally obtained files into the app.
 
@@ -97,19 +84,10 @@ The debug APK produced in this working copy is signed with the PC's existing And
 
 ```
 LICENSE                 GPL-3.0
-catalog/*.json           per-console game catalogs (metadata only), bundled into the APK at build time when present
 app/                    the Android app (Gradle project)
   cores/fetch-cores.sh  downloads FCEUmm, mGBA and Snes9x for both Android ABIs
   cores/SHA256SUMS      checksums of the native cores used by the last build
 ```
-
-### Catalog schema
-
-Each `catalog/<system>.json` is an array (or `{"games": [...]}`) of objects. GBA and SNES catalogs are currently empty; local ROM scanning is supported for both.
-
-`id`, `title`, `author`, `year`, `genre`, `players`, `description`, `license`, `redistribution`,
-`source_page`, `download_url`, `zip_entry` (optional: the `.nes` inside a zip download), `rom_sha256`,
-`rom_crc32`, `mapper`, `cover_url`.
 
 ## Building
 
@@ -154,7 +132,6 @@ Validated on a TCL 43S615-class Android TV (Android 11, 32-bit ARM) over wireles
   (see `app/FONT-LICENSE-OFL.txt`).
 - Visual design and the glass highlight are adapted from
   [tv-vibehack](https://github.com/Gathin23/tv-vibehack) by Gathin23 (MIT).
-- Every catalog game belongs to its author; see each entry's `license` and `source_page`.
 
 ## License
 
