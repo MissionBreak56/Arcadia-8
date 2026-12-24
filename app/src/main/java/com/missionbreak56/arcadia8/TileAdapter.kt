@@ -187,4 +187,4 @@ class TileAdapter(
         const val FOCUS_SCALE = 1.07f
         private const val PAYLOAD_STATE = "state"
     }
-}`n
+}

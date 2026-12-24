@@ -524,4 +524,4 @@ class PlayerActivity : ComponentActivity() {
                 .putExtra(EXTRA_ROM, game.romFile?.absolutePath)
                 .putExtra(EXTRA_SYSTEM, game.system.id)
     }
-}`n
+}

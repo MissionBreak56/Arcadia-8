@@ -52,4 +52,4 @@ class Prefs(context: Context) {
         private const val KEY_RECENTS = "recents"
         private const val MAX_RECENTS = 20
     }
-}`n
+}

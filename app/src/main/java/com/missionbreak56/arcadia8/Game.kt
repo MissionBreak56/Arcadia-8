@@ -27,4 +27,4 @@ class Game(
         val sat = 0.45f + ((seed shr 9) % 30L) / 100f
         Color.HSVToColor(floatArrayOf(hue, sat, 0.62f))
     }
-}`n
+}

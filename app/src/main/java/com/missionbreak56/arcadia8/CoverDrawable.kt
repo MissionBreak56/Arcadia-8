@@ -102,4 +102,4 @@ class CoverDrawable(
     override fun setColorFilter(colorFilter: ColorFilter?) {}
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.OPAQUE
-}`n
+}

@@ -24,4 +24,4 @@ enum class ConsoleSystem(
             }
         }
     }
-}`n
+}
