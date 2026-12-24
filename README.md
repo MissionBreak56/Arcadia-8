@@ -3,6 +3,16 @@
 An independent Android TV retro gaming app with NES, Game Boy Advance and Super Nintendo support. Android package: `com.missionbreak56.arcadia8`.
 It is made for low end TVs: it runs well on a 32 bit, 1 GB RAM, GLES 2.0 only television.
 
+## Original project and attribution
+
+Arcadia 8 is based on **Retro**, an original Android TV retro gaming app created by **Udhaykumar Bala**. The project began from the upstream source and has since been substantially modified and expanded into a multi-system application, including NES, Game Boy Advance and Super Nintendo support, an expanded ROM library and explorer, controller profiles, and additional save-state and library features.
+
+- **Original project:** [udhaykumarbala/tv-vibehack-retro](https://github.com/udhaykumarbala/tv-vibehack-retro)
+- **Original author:** [Udhaykumar Bala](https://github.com/udhaykumarbala)
+- **Original license:** GNU General Public License v3.0 (GPL-3.0). The Arcadia 8 derivative remains under GPL-3.0; see [LICENSE](LICENSE) and the [upstream license](https://github.com/udhaykumarbala/tv-vibehack-retro/blob/main/LICENSE).
+
+Arcadia 8 is an independent derivative project, not the official upstream repository. The original project and its author are credited here; changes made in Arcadia 8 are separate from the original author's work.
+
 ## What it does
 
 - **Library**: a hero area for the focused game and separate shelves for **Continue**, **NES**, **Game Boy Advance**, **Super Nintendo** and **Favourites**.
@@ -134,6 +144,8 @@ The APK contains FCEUmm, mGBA and Snes9x native cores for `armeabi-v7a` (32-bit 
 Validated on a TCL 43S615-class Android TV (Android 11, 32-bit ARM) over wireless ADB: installation, library launch, GBA and SNES game launch/rendering, three GBA save-state slots (create and load), library navigation, file explorer, and controller-settings screen. Physical gamepad remapping and NES playback still require hands-on controller/ROM validation.
 
 ## Credits
+
+- **Original application:** [Retro / tv-vibehack-retro](https://github.com/udhaykumarbala/tv-vibehack-retro), created by [Udhaykumar Bala](https://github.com/udhaykumarbala). Arcadia 8 is a modified derivative of this project.
 
 - [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) by Filippo Scognamiglio, GPL-3.0: the libretro
   frontend that powers Lemuroid.
