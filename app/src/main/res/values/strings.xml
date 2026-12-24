@@ -6,14 +6,9 @@
     <string name="shelf_favourites">Favoritos</string>
     <string name="action_play">Jogar</string>
     <string name="action_continue">Continuar</string>
-    <string name="action_get">Obter</string>
     <string name="action_retry">Tentar novamente</string>
     <string name="action_favourite">Favoritar</string>
     <string name="action_unfavourite">Remover dos favoritos</string>
-    <string name="downloading">Baixando %1$d%%</string>
-    <string name="download_waiting">Aguardando download</string>
-    <string name="badge_get">OBTER</string>
-    <string name="kicker_catalog">%1$s · Homebrew gratuito</string>
     <string name="kicker_local">%1$s · Seus arquivos</string>
     <string name="local_description">Arquivo: %1$s</string>
     <string name="players_one">1 jogador</string>
@@ -42,12 +37,6 @@
     <string name="error_gl">Os recursos gráficos desta TV não são compatíveis.</string>
     <string name="error_generic">O emulador parou inesperadamente.</string>
     <string name="error_missing">O arquivo do jogo não foi encontrado.</string>
-    <string name="error_checksum" tools:ignore="Typos">Arquivo atualizado pelo autor, mas não verificado. Instalação cancelada.</string>
-    <string name="error_busy">%1$s está ocupado. Tente novamente em um minuto.</string>
-    <string name="error_rar">Este download está em RAR, formato ainda não suportado.</string>
-    <string name="action_author_page" tools:ignore="Typos">Abrir página do autor</string>
-    <string name="manual_hint">Baixe em %1$s e copie a ROM para a pasta correspondente em /sdcard/Roms.</string>
-    <string name="error_no_rom_in_zip">Nenhuma ROM compatível foi encontrada no arquivo.</string>
     <string name="shelf_gba">Game Boy Advance</string>
     <string name="shelf_snes">Super Nintendo</string>
     <string name="controller_settings">Controles</string>
