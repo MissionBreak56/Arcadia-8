@@ -191,16 +191,22 @@ class ControllerSettingsActivity : ComponentActivity() {
         KeyEvent.KEYCODE_BUTTON_B -> "Botão B"
         KeyEvent.KEYCODE_BUTTON_X -> "Botão X"
         KeyEvent.KEYCODE_BUTTON_Y -> "Botão Y"
-        KeyEvent.KEYCODE_BUTTON_L1 -> "L"
-        KeyEvent.KEYCODE_BUTTON_R1 -> "R"
+        KeyEvent.KEYCODE_BUTTON_L1 -> "L1"
+        KeyEvent.KEYCODE_BUTTON_R1 -> "R1"
+        KeyEvent.KEYCODE_BUTTON_L2 -> "L2"
+        KeyEvent.KEYCODE_BUTTON_R2 -> "R2"
+        KeyEvent.KEYCODE_BUTTON_THUMBL -> "Analógico esquerdo (clique)"
+        KeyEvent.KEYCODE_BUTTON_THUMBR -> "Analógico direito (clique)"
         KeyEvent.KEYCODE_BUTTON_START -> "Start"
         KeyEvent.KEYCODE_BUTTON_SELECT -> "Select"
+        KeyEvent.KEYCODE_BUTTON_MODE -> "Botão Mode"
+        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> "Confirmar"
         KeyEvent.KEYCODE_DPAD_UP -> "Direcional ↑"
         KeyEvent.KEYCODE_DPAD_DOWN -> "Direcional ↓"
         KeyEvent.KEYCODE_DPAD_LEFT -> "Direcional ←"
         KeyEvent.KEYCODE_DPAD_RIGHT -> "Direcional →"
         KeyEvent.KEYCODE_BACK -> "Voltar"
-        else -> KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_").replace('_', ' ')
+        else -> "Tecla $code"
     }
 
     private fun connectedControllerSummary(): String {
