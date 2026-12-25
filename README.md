@@ -206,7 +206,7 @@ A tela de configuração reconhece botões físicos e direções de direcional o
 
 ### Mais de um controle
 
-O reprodutor mantém até quatro portas de entrada e associa gamepads à próxima porta disponível conforme são utilizados. Gamepads adicionais, além das quatro portas, são ignorados para evitar que compartilhem os comandos da quarta porta. Controles remotos e dispositivos que não sejam reconhecidos como joystick são direcionados à primeira porta.
+O reprodutor mantém até quatro portas de entrada e associa gamepads à próxima porta disponível conforme são utilizados. Gamepads adicionais, além das quatro portas, são ignorados para evitar que compartilhem comandos. Quando um controle é desconectado, sua porta fica livre para um novo dispositivo; os controles que continuam conectados mantêm suas portas, evitando deslocar entradas ainda pressionadas. Controles remotos e dispositivos que não sejam reconhecidos como joystick são direcionados à primeira porta.
 
 O funcionamento de vários controles ao mesmo tempo depende do núcleo Libretro, do jogo e do hardware conectado. A compatibilidade de todos os modelos de controle ainda não foi validada.
 
