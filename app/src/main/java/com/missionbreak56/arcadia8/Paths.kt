@@ -66,10 +66,11 @@ object Paths {
         val atomic = AtomicFile(target)
         var stream: FileOutputStream? = null
         return try {
-            stream = atomic.startWrite()
-            val copied = source.inputStream().buffered().use { it.copyTo(stream) }
+            val output = atomic.startWrite()
+            stream = output
+            val copied = source.inputStream().buffered().use { it.copyTo(output) }
             if (copied != source.length()) throw java.io.IOException("Incomplete legacy save copy")
-            atomic.finishWrite(stream)
+            atomic.finishWrite(output)
             stream = null
             true
         } catch (e: Exception) {
