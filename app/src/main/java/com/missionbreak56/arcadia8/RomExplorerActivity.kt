@@ -190,12 +190,18 @@ class RomExplorerActivity : ComponentActivity() {
         }
     }
 
+    private fun isWithinStorageRoot(directory: File): Boolean = runCatching {
+        val rootPath = storageRoot.canonicalPath
+        val targetPath = directory.canonicalPath
+        targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)
+    }.getOrDefault(false)
+
     private fun navigate(dir: File) {
-        if (!dir.isDirectory || !dir.canRead()) {
+        if (!isWithinStorageRoot(dir) || !dir.isDirectory || !dir.canRead()) {
             Toast.makeText(this, "Não foi possível abrir esta pasta.", Toast.LENGTH_SHORT).show()
             return
         }
-        current = dir
+        current = dir.canonicalFile
         render()
     }
 
