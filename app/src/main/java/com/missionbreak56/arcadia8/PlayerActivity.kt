@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.util.Log
 import android.util.SparseIntArray
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -289,15 +290,38 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- saves (call only while the GL thread is paused) -------------------------------------------
 
-    private fun saveAuto() {
-        runCatching {
+    private fun saveAuto(): Boolean {
+        val stateSaved = runCatching {
             val state = retroView.serializeState(false)
-            if (state.isNotEmpty()) Paths.writeAtomic(Paths.autoState(this, key), state)
+            if (state.isEmpty()) {
+                Log.e(TAG, "Automatic save state is empty for $key")
+                false
+            } else {
+                val saved = Paths.writeAtomic(Paths.autoState(this, key), state)
+                if (!saved) Log.e(TAG, "Failed to write automatic save state for $key")
+                saved
+            }
+        }.getOrElse {
+            Log.e(TAG, "Failed to serialize automatic save state for $key", it)
+            false
         }
-        runCatching {
+
+        // Some cores do not expose SRAM. Never replace an existing battery save with empty data.
+        val sramSaved = runCatching {
             val sram = retroView.serializeSRAM(false)
-            if (sram.isNotEmpty()) Paths.writeAtomic(Paths.sram(this, key), sram)
+            if (sram.isEmpty()) {
+                true
+            } else {
+                val saved = Paths.writeAtomic(Paths.sram(this, key), sram)
+                if (!saved) Log.e(TAG, "Failed to write SRAM for $key")
+                saved
+            }
+        }.getOrElse {
+            Log.e(TAG, "Failed to serialize SRAM for $key", it)
+            false
         }
+
+        return stateSaved && sramSaved
     }
 
     private fun saveSlot() {
@@ -539,6 +563,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val TAG = "ArcadiaPlayer"
         const val EXTRA_KEY = "key"
         const val EXTRA_TITLE = "title"
         const val EXTRA_ROM = "rom"
