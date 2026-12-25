@@ -41,6 +41,7 @@ object Library {
         val out = ArrayList<Pair<File, Pair<String, Long>>>()
         val keep = HashSet<String>()
         for (f in files) {
+            // Keep only cache entries for files that are still valid ROM candidates.
             if (f.length() <= 16 || f.length() > MAX_ROM_BYTES) continue
             keep.add(f.absolutePath)
             val length = f.length()
@@ -76,7 +77,7 @@ object Library {
             description = "", crc32 = crc, coverUrl = "", system = system,
         )
         // Older builds used CRC32 IDs. Move their battery/save-state files and library links once.
-        val legacyId = "local:${system.id}:${"%08x".format(crc)}"
+        val legacyId = "local:" + system.id + ":" + String.format("%08x", crc)
         val legacyKey = (system.id + "_" + legacyId).replace(Regex("[^A-Za-z0-9._-]"), "_")
         Prefs(context).migrateLegacyId(legacyId, game.id)
         Paths.migrateLegacyGameFiles(context, legacyKey, game.key)
