@@ -44,6 +44,10 @@ jobs:
         working-directory: app
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Run unit tests
+        working-directory: app
+        run: ./gradlew --no-daemon testDebugUnitTest
+
       - name: Run Android lint
         working-directory: app
         run: ./gradlew --no-daemon lintDebug
