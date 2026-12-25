@@ -255,8 +255,10 @@ class RomExplorerActivity : ComponentActivity() {
         val system = ConsoleSystem.fromFileName(source.name) ?: throw IllegalArgumentException("Formato nao suportado")
         if (source.length() <= 16 || source.length() > 64L * 1024 * 1024) throw IllegalArgumentException("Tamanho de ROM invalido")
         val folder = Paths.importedRoms(this)
+        val sourceLength = source.length()
+        val sourceModified = source.lastModified()
         val digest = sha256(source)
-        val duplicate = folder.listFiles()?.any { it.isFile && ConsoleSystem.fromFileName(it.name) == system && it.length() == source.length() && runCatching { sha256(it) == digest }.getOrDefault(false) } == true
+        val duplicate = folder.listFiles()?.any { it.isFile && ConsoleSystem.fromFileName(it.name) == system && it.length() == sourceLength && runCatching { sha256(it) == digest }.getOrDefault(false) } == true
         if (duplicate) { duplicatesSkipped++; return false }
         val target = uniqueTarget(folder, source.name, system.romExtension)
         val temporary = File(folder, "." + target.name + "." + System.nanoTime() + ".tmp")
@@ -264,8 +266,10 @@ class RomExplorerActivity : ComponentActivity() {
             source.inputStream().buffered().use { input ->
                 temporary.outputStream().buffered().use { output -> input.copyTo(output) }
             }
-            if (temporary.length() <= 16 || temporary.length() > 64L * 1024 * 1024) {
-                throw IllegalArgumentException("Arquivo incompleto ou acima do limite")
+            if (source.length() != sourceLength || source.lastModified() != sourceModified ||
+                temporary.length() != sourceLength || temporary.length() <= 16 ||
+                temporary.length() > 64L * 1024 * 1024 || sha256(temporary) != digest) {
+                throw IllegalArgumentException("O arquivo foi alterado ou copiado incorretamente")
             }
             if (!temporary.renameTo(target)) throw IllegalStateException("Não foi possível concluir a importação")
             return true
