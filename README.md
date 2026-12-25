@@ -8,12 +8,14 @@
 
 O projeto foi desenvolvido com foco em televisores e dispositivos Android de recursos limitados. A interface funciona em orientação horizontal e exige suporte a OpenGL ES 2.0.
 
+Notas desta versão: [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md).
+
 | Informação | Valor |
 | --- | --- |
 | Nome do aplicativo | Arcadia 8 |
 | Identificador Android | `com.arcadia8.tv` |
-| Versão definida no código | `1.0.0` |
-| Código da versão | `6` |
+| Versão definida no código | `1.0.1` |
+| Código da versão | `7` |
 | Android mínimo | Android 8.0 (API 26) |
 | Android SDK de destino | API 28 |
 | Android SDK de compilação | API 34 |
