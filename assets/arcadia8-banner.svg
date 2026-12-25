@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 320 180" role="img" aria-labelledby="title">
+  <title id="title">Arcadia 8</title>
+  <rect width="320" height="180" fill="#BFB3F2"/>
+  <g transform="translate(-24 1.2) scale(1.6)">
+    <path fill="#FFF6E9" d="M40 41a14 14 0 1 0 28 0a14 14 0 1 0-28 0z"/>
+    <path fill="#FFF6E9" d="M37 65a17 17 0 1 0 34 0a17 17 0 1 0-34 0z"/>
+    <path fill="#5B5285" d="M51.5 33h5v5.5H62v5h-5.5V49h-5v-5.5H46v-5h5.5z"/>
+    <path fill="#F8D57E" d="M50.4 58a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+    <path fill="#F6A6BB" d="M57.4 65a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+    <path fill="#8FD8C1" d="M50.4 72a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+    <path fill="#9CCBF2" d="M43.4 65a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+  </g>
+  <g fill="none" stroke="#5B5285" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M115.4 106L125.4 74L135.4 106M119.9 96H130.9"/>
+    <path d="M143.4 106V74H154.4a8.5 8.5 0 0 1 0 17H143.4M153.4 91L163.4 106"/>
+    <path d="M191.4 79C185.4 71 171.4 73 171.4 90C171.4 107 185.4 109 191.4 101"/>
+    <path d="M199.4 106L209.4 74L219.4 106M203.9 96H214.9"/>
+    <path d="M227.4 74H231.4C251.4 74 251.4 106 231.4 106H227.4z"/>
+    <path d="M255.4 74V106"/>
+    <path d="M262.4 106L272.4 74L282.4 106M266.9 96H277.9"/>
+  </g>
+</svg>
