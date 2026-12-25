@@ -104,7 +104,10 @@ class ControllerSettingsActivity : ComponentActivity() {
             text = getString(R.string.controller_description)
             setTextColor(0xFFB8BEC8.toInt()); textSize = 15f; setPadding(0, 0, 0, dp(18))
         })
-        val systems = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val systems = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            tag = "console-selector"
+        }
         ConsoleSystem.entries.forEach { system ->
             systems.addView(makeButton(system.displayName) {
                 selectedSystem = system; waitingForTarget = null; render()
@@ -142,6 +145,7 @@ class ControllerSettingsActivity : ComponentActivity() {
             var targetView: View? = null
             for (index in 0 until content.childCount) {
                 val row = content.getChildAt(index) as? LinearLayout ?: continue
+                if (row.tag == "console-selector") continue
                 for (childIndex in 0 until row.childCount) {
                     val child = row.getChildAt(childIndex)
                     if (focusTarget != null && child.tag == focusTarget) {
