@@ -16,6 +16,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.LinkedHashSet
 import java.util.zip.ZipInputStream
@@ -27,6 +31,7 @@ class RomExplorerActivity : ComponentActivity() {
     private var current = Environment.getExternalStorageDirectory()
     private val selected = LinkedHashSet<File>()
     private var duplicatesSkipped = 0
+    private var importing = false
     private val storageRoot by lazy { Environment.getExternalStorageDirectory().canonicalFile }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -200,23 +205,38 @@ class RomExplorerActivity : ComponentActivity() {
     }
 
     private fun importSelected() {
+        if (importing) return
         if (selected.isEmpty()) {
             Toast.makeText(this, "Selecione uma ou mais ROMs ou arquivos ZIP.", Toast.LENGTH_SHORT).show()
             return
         }
-        var imported = 0
-        var failed = 0
+        importing = true
         duplicatesSkipped = 0
-        selected.toList().forEach { file ->
-            try {
-                if (!file.exists() || !file.isFile) throw IllegalArgumentException("Arquivo indisponivel")
-                if (isZip(file)) imported += extractZip(file) else if (importRomFile(file)) imported++
-            } catch (_: Exception) { failed++ }
+        val files = selected.toList()
+        Toast.makeText(this, "Importação iniciada. Aguarde...", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                var imported = 0
+                var failed = 0
+                for (file in files) {
+                    try {
+                        if (!file.exists() || !file.isFile) throw IllegalArgumentException("Arquivo indisponível")
+                        if (isZip(file)) imported += extractZip(file) else if (importRomFile(file)) imported++
+                    } catch (_: Exception) {
+                        failed++
+                    }
+                }
+                Triple(imported, failed, duplicatesSkipped)
+            }
+            importing = false
+            selected.clear()
+            val (imported, failed, duplicates) = result
+            if (imported > 0) setResult(Activity.RESULT_OK)
+            Toast.makeText(this@RomExplorerActivity,
+                "Importadas: " + imported + " | Duplicadas ignoradas: " + duplicates + " | Falhas: " + failed,
+                Toast.LENGTH_LONG).show()
+            if (imported > 0) finish() else render()
         }
-        selected.clear()
-        if (imported > 0) setResult(Activity.RESULT_OK)
-        Toast.makeText(this, "Importadas: " + imported + " | Duplicadas ignoradas: " + duplicatesSkipped + " | Falhas: " + failed, Toast.LENGTH_LONG).show()
-        if (imported > 0) finish() else render()
     }
 
     private fun importRomFile(source: File): Boolean {
@@ -226,11 +246,20 @@ class RomExplorerActivity : ComponentActivity() {
         val digest = sha256(source)
         val duplicate = folder.listFiles()?.any { it.isFile && ConsoleSystem.fromFileName(it.name) == system && it.length() == source.length() && runCatching { sha256(it) == digest }.getOrDefault(false) } == true
         if (duplicate) { duplicatesSkipped++; return false }
-        var target = File(folder, source.name)
-        if (target.exists()) target = File(folder, source.nameWithoutExtension + "_" + System.currentTimeMillis() + "." + system.romExtension)
-        source.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
-        if (target.length() <= 16) { target.delete(); throw IllegalArgumentException("Arquivo incompleto") }
-        return true
+        val target = uniqueTarget(folder, source.name, system.romExtension)
+        val temporary = File(folder, "." + target.name + "." + System.nanoTime() + ".tmp")
+        try {
+            source.inputStream().buffered().use { input ->
+                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (temporary.length() <= 16 || temporary.length() > 64L * 1024 * 1024) {
+                throw IllegalArgumentException("Arquivo incompleto ou acima do limite")
+            }
+            if (!temporary.renameTo(target)) throw IllegalStateException("Não foi possível concluir a importação")
+            return true
+        } finally {
+            temporary.delete()
+        }
     }
 
     private fun sha256(file: File): String {
@@ -260,43 +289,70 @@ class RomExplorerActivity : ComponentActivity() {
                 entries++
                 if (entries > 100) throw IllegalArgumentException("ZIP contém arquivos demais")
                 if (!entry.isDirectory) {
-                    val safeName = File(entry.name).name
+                    val safeName = entry.name.replace('\\', '/').substringAfterLast('/').trim()
                     val system = ConsoleSystem.fromFileName(safeName)
-                    if (system != null) {
-                        var target = File(destination, safeName)
-                        if (target.exists()) target = File(destination, "${target.nameWithoutExtension}_${System.currentTimeMillis()}.${system.romExtension}")
+                    val shouldImport = system != null && safeName.isNotBlank() && safeName != "." && safeName != ".."
+                    val target = if (shouldImport) uniqueTarget(destination, safeName, system!!.romExtension) else null
+                    val temporary = target?.let { File(destination, "." + it.name + "." + System.nanoTime() + ".tmp") }
+                    var fileBytes = 0L
+                    try {
+                        val output = temporary?.outputStream()?.buffered()
                         try {
-                            target.outputStream().use { output ->
-                                val buffer = ByteArray(16 * 1024)
-                                var fileBytes = 0L
-                                while (true) {
-                                    val count = zip.read(buffer)
-                                    if (count < 0) break
-                                    fileBytes += count
-                                    totalBytes += count
-                                    if (fileBytes > 64L * 1024 * 1024 || totalBytes > 128L * 1024 * 1024)
-                                        throw IllegalArgumentException("ZIP excede o limite de extração")
-                                    output.write(buffer, 0, count)
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val count = zip.read(buffer)
+                                if (count < 0) break
+                                fileBytes += count
+                                totalBytes += count
+                                if (fileBytes > 64L * 1024 * 1024 || totalBytes > 128L * 1024 * 1024) {
+                                    throw IllegalArgumentException("ZIP excede o limite de extração")
+                                }
+                                output?.write(buffer, 0, count)
+                            }
+                        } finally {
+                            output?.close()
+                        }
+                        if (temporary != null && target != null) {
+                            if (fileBytes <= 16L) {
+                                temporary.delete()
+                            } else {
+                                val selectedSystem = system!!
+                                val digest = sha256(temporary)
+                                val duplicate = destination.listFiles()?.any { other ->
+                                    other != temporary && other.isFile &&
+                                        ConsoleSystem.fromFileName(other.name) == selectedSystem &&
+                                        other.length() == temporary.length() &&
+                                        runCatching { sha256(other) == digest }.getOrDefault(false)
+                                } == true
+                                if (duplicate) {
+                                    temporary.delete()
+                                    duplicatesSkipped++
+                                } else {
+                                    if (!temporary.renameTo(target)) throw IllegalStateException("Não foi possível concluir a extração")
+                                    imported++
                                 }
                             }
-                            if (target.length() > 16) {
-                                val digest = sha256(target)
-                                val duplicate = destination.listFiles()?.any { other ->
-                                    other != target && other.isFile && ConsoleSystem.fromFileName(other.name) == system &&
-                                        other.length() == target.length() && runCatching { sha256(other) == digest }.getOrDefault(false)
-                                } == true
-                                if (duplicate) { target.delete(); duplicatesSkipped++ } else imported++
-                            } else target.delete()
-                        } catch (e: Exception) {
-                            target.delete()
-                            throw e
                         }
+                    } finally {
+                        temporary?.delete()
                     }
                 }
                 zip.closeEntry()
             }
         }
         return imported
+    }
+
+    private fun uniqueTarget(directory: File, originalName: String, extension: String): File {
+        val base = File(originalName).nameWithoutExtension
+            .replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_")
+            .trim().ifBlank { "rom" }
+        var target = File(directory, base + "." + extension)
+        var suffix = 1
+        while (target.exists()) {
+            target = File(directory, base + "_" + System.currentTimeMillis() + "_" + suffix++ + "." + extension)
+        }
+        return target
     }
 
     private fun isZip(file: File) = file.isFile && file.extension.equals("zip", true)
