@@ -55,12 +55,26 @@ object Paths {
         for ((legacy, current) in candidates) {
             if (!legacy.isFile || current.exists()) continue
             runCatching {
-                if (!legacy.renameTo(current)) {
-                    legacy.copyTo(current, overwrite = false)
-                    if (current.length() == legacy.length()) legacy.delete()
-                    else current.delete()
-                }
+                if (legacy.renameTo(current)) return@runCatching
+                if (copyAtomic(legacy, current)) legacy.delete()
             }
+        }
+    }
+
+    /** Copy a legacy save without exposing a partially written destination after interruption. */
+    private fun copyAtomic(source: File, target: File): Boolean {
+        val atomic = AtomicFile(target)
+        var stream: FileOutputStream? = null
+        return try {
+            stream = atomic.startWrite()
+            val copied = source.inputStream().buffered().use { it.copyTo(stream) }
+            if (copied != source.length()) throw java.io.IOException("Incomplete legacy save copy")
+            atomic.finishWrite(stream)
+            stream = null
+            true
+        } catch (e: Exception) {
+            stream?.let { output -> runCatching { atomic.failWrite(output) } }
+            false
         }
     }
 }
