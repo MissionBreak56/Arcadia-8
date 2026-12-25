@@ -69,6 +69,7 @@
     <string name="controller_reset">Restaurar padrões</string>
     <string name="controller_reset_done">Controles padrão restaurados para %1$s.</string>
     <string name="controller_capture_cancelled">Captura cancelada.</string>
+    <string name="controller_capture_reserved">O botão Mode é reservado para o menu do jogo e não pode ser atribuído.</string>
     <string name="controller_mapping_saved">Botão associado a %1$s.</string>
     <string name="controller_press_button">Pressione um botão do controle…</string>
     <string name="controller_not_assigned">Não atribuído</string>
