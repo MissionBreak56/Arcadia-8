@@ -35,8 +35,11 @@ object Library {
             }?.toList().orEmpty() else emptyList()
             imported + external
         }
-        if (files.isEmpty()) return emptyList()
         val cache = context.getSharedPreferences("scan", Context.MODE_PRIVATE)
+        if (files.isEmpty()) {
+            cache.edit().clear().apply()
+            return emptyList()
+        }
         val edit = cache.edit()
         val out = ArrayList<Pair<File, Pair<String, Long>>>()
         val keep = HashSet<String>()
