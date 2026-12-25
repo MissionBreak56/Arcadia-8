@@ -81,7 +81,7 @@ android {
     lint {
         // Sideloaded, never published to Google Play.
         disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
-        abortOnError false
+        abortOnError true
         checkReleaseBuilds false
     }
 
