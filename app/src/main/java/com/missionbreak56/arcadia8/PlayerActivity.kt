@@ -139,7 +139,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
 
-        val sram = Paths.readAtomic(Paths.sram(this, key), MAX_SRAM_BYTES)?.takeIf { it.isNotEmpty() }
+        val sram = Paths.readAtomic(Paths.sram(this, key), MAX_SRAM_BYTES) ?: byteArrayOf()
         val data = GLRetroViewData(this).apply {
             coreFilePath = File(applicationInfo.nativeLibraryDir, consoleSystem.coreLibrary).absolutePath
             gameFilePath = rom.absolutePath
@@ -201,7 +201,7 @@ class PlayerActivity : ComponentActivity() {
         if (failed) return
         var resumed = false
         val auto = Paths.readAtomic(Paths.autoState(this, key))
-        if (!auto.isNullOrEmpty()) {
+        if (auto != null && auto.isNotEmpty()) {
             resumed = runCatching { retroView.unserializeState(auto) }.getOrDefault(false)
         }
         ready = true
@@ -309,7 +309,7 @@ class PlayerActivity : ComponentActivity() {
         // Some cores do not expose SRAM. Never replace an existing battery save with empty data.
         val sramSaved = runCatching {
             val sram = retroView.serializeSRAM(false)
-            if (sram.isEmpty()) {
+            if (sram == null || sram.isEmpty()) {
                 true
             } else {
                 val saved = Paths.writeAtomic(Paths.sram(this, key), sram)
@@ -336,7 +336,7 @@ class PlayerActivity : ComponentActivity() {
     private fun loadSlot() {
         val file = Paths.slotState(this, key, selectedSlot)
         val state = Paths.readAtomic(file)
-        if (state.isNullOrEmpty()) {
+        if (state == null || state.isEmpty()) {
             showOsd(getString(R.string.osd_no_state))
             return
         }
