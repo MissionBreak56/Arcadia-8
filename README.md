@@ -464,6 +464,18 @@ Consulte as licenças de cada componente e núcleo em seus respectivos repositó
 - Arquivos de ROM e materiais locais de teste são excluídos pelo `.gitignore`.
 - O aplicativo não oferece catálogo online nem serviço de download de jogos.
 
+## Aviso sobre direitos autorais e pirataria
+
+O **Arcadia 8 não apoia, incentiva, aprova ou promove a pirataria**.
+
+O aplicativo destina-se à execução de cópias de jogos que o próprio usuário possui legalmente. Utilize somente ROMs obtidas de seus próprios jogos adquiridos legalmente, por meio de cópias realizadas a partir das mídias originais, quando permitido pela legislação aplicável.
+
+O projeto não fornece, hospeda, distribui ou disponibiliza ROMs comerciais, jogos protegidos por direitos autorais ou links para seu download.
+
+**A responsabilidade pela origem, legalidade e utilização das ROMs importadas é inteiramente do usuário.** A possibilidade de realizar uma cópia privada depende da legislação aplicável em cada localidade.
+
+O Arcadia 8 é um projeto independente de emulação, desenvolvido para fins de preservação, compatibilidade e execução de jogos legalmente obtidos.
+
 ### Licença do Arcadia 8
 
 O código derivado do Arcadia 8 permanece sob a **GNU General Public License v3.0 (GPL-3.0)**. Consulte o arquivo [LICENSE](LICENSE) para obter o texto completo da licença.
