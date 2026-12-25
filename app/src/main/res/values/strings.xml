@@ -58,6 +58,8 @@
         <item quantity="other">Pesquisa concluída: %1$d jogos atualizados.</item>
     </plurals>
     <string name="controller_analog_assigned">Entrada analógica associada.</string>
+    <string name="controller_none">Nenhum controle Bluetooth ou USB detectado. Conecte um controle e reabra esta tela.</string>
+    <string name="controller_detected">Controle detectado: %1$s</string>
     <string name="rom_explorer_empty">Nenhuma pasta ou ROM compatível nesta localização.</string>
     <string name="menu_save_slot">Salvar estado · slot %1$d</string>
     <string name="menu_load_slot">Carregar estado · slot %1$d</string>
