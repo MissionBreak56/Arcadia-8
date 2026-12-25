@@ -139,7 +139,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
 
-        val sram = Paths.sram(this, key).takeIf { it.isFile }?.let { runCatching { it.readBytes() }.getOrNull() }
+        val sram = Paths.readAtomic(Paths.sram(this, key), MAX_SRAM_BYTES)?.takeIf { it.isNotEmpty() }
         val data = GLRetroViewData(this).apply {
             coreFilePath = File(applicationInfo.nativeLibraryDir, consoleSystem.coreLibrary).absolutePath
             gameFilePath = rom.absolutePath
@@ -200,9 +200,9 @@ class PlayerActivity : ComponentActivity() {
     private fun onFirstFrame() {
         if (failed) return
         var resumed = false
-        val auto = Paths.autoState(this, key)
-        if (auto.isFile) {
-            resumed = runCatching { retroView.unserializeState(auto.readBytes()) }.getOrDefault(false)
+        val auto = Paths.readAtomic(Paths.autoState(this, key))
+        if (!auto.isNullOrEmpty()) {
+            resumed = runCatching { retroView.unserializeState(auto) }.getOrDefault(false)
         }
         ready = true
         loading.animate().alpha(0f).setDuration(250).withEndAction { loading.visibility = View.GONE }.start()
@@ -335,11 +335,12 @@ class PlayerActivity : ComponentActivity() {
 
     private fun loadSlot() {
         val file = Paths.slotState(this, key, selectedSlot)
-        if (!file.isFile) {
+        val state = Paths.readAtomic(file)
+        if (state.isNullOrEmpty()) {
             showOsd(getString(R.string.osd_no_state))
             return
         }
-        val ok = runCatching { retroView.unserializeState(file.readBytes(), false) }.getOrDefault(false)
+        val ok = runCatching { retroView.unserializeState(state, false) }.getOrDefault(false)
         closeMenu()
         showOsd(getString(if (ok) R.string.osd_loaded else R.string.osd_load_failed))
     }
@@ -368,7 +369,7 @@ class PlayerActivity : ComponentActivity() {
     private fun updateMenuLabels() {
         menuAspect.setText(if (pixelPerfect) R.string.menu_aspect_pp else R.string.menu_aspect_43)
         menuFilter.setText(if (smooth) R.string.menu_filter_smooth else R.string.menu_filter_sharp)
-        val stateFiles = (1..3).map { Paths.slotState(this, key, it).isFile }
+        val stateFiles = (1..3).map { Paths.hasAtomicFile(Paths.slotState(this, key, it)) }
         menuSlot.text = getString(R.string.menu_slot_selected, selectedSlot)
         listOf(slotOne, slotTwo, slotThree).forEachIndexed { index, view ->
             val slot = index + 1
@@ -573,6 +574,7 @@ class PlayerActivity : ComponentActivity() {
         private const val PREF_PIXEL_PERFECT = "pixel_perfect"
         private const val PREF_SMOOTH = "smooth"
         private const val PORTS = 4
+        private const val MAX_SRAM_BYTES = 16 * 1024 * 1024
         private const val STICK_DEADZONE = 0.5f
 
         fun intent(context: Context, game: Game): Intent =
