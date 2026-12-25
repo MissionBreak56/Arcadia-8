@@ -1,6 +1,8 @@
 package com.missionbreak56.arcadia8
 
 import android.content.Context
+import android.util.AtomicFile
+import java.io.FileOutputStream
 import android.os.Environment
 import java.io.File
 
@@ -24,12 +26,15 @@ object Paths {
     }
 
     fun writeAtomic(target: File, bytes: ByteArray): Boolean {
-        val tmp = File(target.parentFile, target.name + ".tmp")
+        val atomic = AtomicFile(target)
+        var stream: FileOutputStream? = null
         return try {
-            tmp.outputStream().use { it.write(bytes) }
-            tmp.renameTo(target) || run { target.delete(); tmp.renameTo(target) }
+            stream = atomic.startWrite()
+            stream.write(bytes)
+            atomic.finishWrite(stream)
+            true
         } catch (e: Exception) {
-            tmp.delete()
+            stream?.let { output -> runCatching { atomic.failWrite(output) } }
             false
         }
     }
