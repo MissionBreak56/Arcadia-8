@@ -221,7 +221,13 @@ class RomExplorerActivity : ComponentActivity() {
                 for (file in files) {
                     try {
                         if (!file.exists() || !file.isFile) throw IllegalArgumentException("Arquivo indisponível")
-                        if (isZip(file)) imported += extractZip(file) else if (importRomFile(file)) imported++
+                        if (isZip(file)) {
+                            val (count, hadFailure) = extractZip(file)
+                            imported += count
+                            if (hadFailure) failed++
+                        } else if (importRomFile(file)) {
+                            imported++
+                        }
                     } catch (_: Exception) {
                         failed++
                     }
@@ -278,69 +284,75 @@ class RomExplorerActivity : ComponentActivity() {
                 other.length() == file.length() && runCatching { sha256(other) == digest }.getOrDefault(false)
         } == true
     }
-    private fun extractZip(archive: File): Int {
+    private fun extractZip(archive: File): Pair<Int, Boolean> {
         var imported = 0
         var totalBytes = 0L
+        var hadFailure = false
         val destination = Paths.importedRoms(this)
-        ZipInputStream(archive.inputStream().buffered()).use { zip ->
-            var entries = 0
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                entries++
-                if (entries > 100) throw IllegalArgumentException("ZIP contém arquivos demais")
-                if (!entry.isDirectory) {
-                    val safeName = entry.name.replace('\\', '/').substringAfterLast('/').trim()
-                    val system = ConsoleSystem.fromFileName(safeName)
-                    val shouldImport = system != null && safeName.isNotBlank() && safeName != "." && safeName != ".."
-                    val target = if (shouldImport) uniqueTarget(destination, safeName, system!!.romExtension) else null
-                    val temporary = target?.let { File(destination, "." + it.name + "." + System.nanoTime() + ".tmp") }
-                    var fileBytes = 0L
-                    try {
-                        val output = temporary?.outputStream()?.buffered()
+        try {
+            ZipInputStream(archive.inputStream().buffered()).use { zip ->
+                var entries = 0
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entries++
+                    if (entries > 100) throw IllegalArgumentException("ZIP contém arquivos demais")
+                    if (!entry.isDirectory) {
+                        val safeName = entry.name.replace('\\', '/').substringAfterLast('/').trim()
+                        val system = ConsoleSystem.fromFileName(safeName)
+                        val shouldImport = system != null && safeName.isNotBlank() && safeName != "." && safeName != ".."
+                        val target = if (shouldImport) uniqueTarget(destination, safeName, system!!.romExtension) else null
+                        val temporary = target?.let { File(destination, "." + it.name + "." + System.nanoTime() + ".tmp") }
+                        var fileBytes = 0L
                         try {
-                            val buffer = ByteArray(16 * 1024)
-                            while (true) {
-                                val count = zip.read(buffer)
-                                if (count < 0) break
-                                fileBytes += count
-                                totalBytes += count
-                                if (fileBytes > 64L * 1024 * 1024 || totalBytes > 128L * 1024 * 1024) {
-                                    throw IllegalArgumentException("ZIP excede o limite de extração")
+                            val output = temporary?.outputStream()?.buffered()
+                            try {
+                                val buffer = ByteArray(16 * 1024)
+                                while (true) {
+                                    val count = zip.read(buffer)
+                                    if (count < 0) break
+                                    fileBytes += count
+                                    totalBytes += count
+                                    if (fileBytes > 64L * 1024 * 1024 || totalBytes > 128L * 1024 * 1024) {
+                                        throw IllegalArgumentException("ZIP excede o limite de extração")
+                                    }
+                                    output?.write(buffer, 0, count)
                                 }
-                                output?.write(buffer, 0, count)
+                            } finally {
+                                output?.close()
+                            }
+                            if (temporary != null && target != null) {
+                                if (fileBytes <= 16L) {
+                                    temporary.delete()
+                                } else {
+                                    val selectedSystem = system!!
+                                    val digest = sha256(temporary)
+                                    val duplicate = destination.listFiles()?.any { other ->
+                                        other != temporary && other.isFile &&
+                                            ConsoleSystem.fromFileName(other.name) == selectedSystem &&
+                                            other.length() == temporary.length() &&
+                                            runCatching { sha256(other) == digest }.getOrDefault(false)
+                                    } == true
+                                    if (duplicate) {
+                                        temporary.delete()
+                                        duplicatesSkipped++
+                                    } else {
+                                        if (!temporary.renameTo(target)) throw IllegalStateException("Não foi possível concluir a extração")
+                                        imported++
+                                    }
+                                }
                             }
                         } finally {
-                            output?.close()
+                            temporary?.delete()
                         }
-                        if (temporary != null && target != null) {
-                            if (fileBytes <= 16L) {
-                                temporary.delete()
-                            } else {
-                                val selectedSystem = system!!
-                                val digest = sha256(temporary)
-                                val duplicate = destination.listFiles()?.any { other ->
-                                    other != temporary && other.isFile &&
-                                        ConsoleSystem.fromFileName(other.name) == selectedSystem &&
-                                        other.length() == temporary.length() &&
-                                        runCatching { sha256(other) == digest }.getOrDefault(false)
-                                } == true
-                                if (duplicate) {
-                                    temporary.delete()
-                                    duplicatesSkipped++
-                                } else {
-                                    if (!temporary.renameTo(target)) throw IllegalStateException("Não foi possível concluir a extração")
-                                    imported++
-                                }
-                            }
-                        }
-                    } finally {
-                        temporary?.delete()
                     }
+                    zip.closeEntry()
                 }
-                zip.closeEntry()
             }
+        } catch (_: Exception) {
+            // Preserve the count of entries committed before a corrupt or oversized ZIP entry.
+            hadFailure = true
         }
-        return imported
+        return imported to hadFailure
     }
 
     private fun uniqueTarget(directory: File, originalName: String, extension: String): File {
