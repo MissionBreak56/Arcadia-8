@@ -74,8 +74,8 @@ class PlayerActivity : ComponentActivity() {
 
     /** Per port press counts for each RetroPad key, so two physical buttons mapped to one key behave. */
     private val held = Array(PORTS) { SparseIntArray() }
-    private val selectHeld = BooleanArray(PORTS)
-    private val startHeld = BooleanArray(PORTS)
+    private val selectHeldDevices = mutableSetOf<Int>()
+    private val startHeldDevices = mutableSetOf<Int>()
     private val dpadX = IntArray(PORTS)
     private val dpadY = IntArray(PORTS)
     /** Gamepad device id to player slot, in order of first use. */
@@ -99,8 +99,6 @@ class PlayerActivity : ComponentActivity() {
                 dpadY[port] = 0
                 triggerHeld[port][0] = false
                 triggerHeld[port][1] = false
-                selectHeld[port] = false
-                startHeld[port] = false
             }
             // Keep the remaining devices on their existing ports. Reassigning a live pad
             // would leave its currently held state attached to the old Libretro player slot.
@@ -461,10 +459,10 @@ class PlayerActivity : ComponentActivity() {
                 if (first) openMenu()
                 return true
             }
-            KeyEvent.KEYCODE_BUTTON_SELECT -> selectHeld[port] = down
-            KeyEvent.KEYCODE_BUTTON_START -> startHeld[port] = down
+            KeyEvent.KEYCODE_BUTTON_SELECT -> if (down) selectHeldDevices.add(event.deviceId) else selectHeldDevices.remove(event.deviceId)
+            KeyEvent.KEYCODE_BUTTON_START -> if (down) startHeldDevices.add(event.deviceId) else startHeldDevices.remove(event.deviceId)
         }
-        if (first && selectHeld[port] && startHeld[port]) {
+        if (first && event.deviceId in selectHeldDevices && event.deviceId in startHeldDevices) {
             openMenu()
             return true
         }
@@ -550,6 +548,8 @@ class PlayerActivity : ComponentActivity() {
 
     /** Releases only the keys contributed by one disconnected physical device. */
     private fun releaseDeviceInputs(deviceId: Int) {
+        selectHeldDevices.remove(deviceId)
+        startHeldDevices.remove(deviceId)
         val perDevice = deviceHeld.remove(deviceId) ?: return
         val port = deviceInputPorts.remove(deviceId) ?: return
         val portCounts = held[port]
@@ -576,9 +576,9 @@ class PlayerActivity : ComponentActivity() {
             dpadY[port] = 0
             triggerHeld[port][0] = false
             triggerHeld[port][1] = false
-            selectHeld[port] = false
-            startHeld[port] = false
         }
+        selectHeldDevices.clear()
+        startHeldDevices.clear()
         deviceHeld.clear()
         deviceInputPorts.clear()
     }
