@@ -56,6 +56,11 @@ object Library {
             try {
                 // Stream large ROMs through a small buffer instead of allocating up to 64 MB.
                 val (sha, crc) = fingerprint(f)
+                // Do not cache a fingerprint if the file changed while it was being read.
+                if (f.length() != length || f.lastModified() != modified) {
+                    edit.remove(f.absolutePath)
+                    continue
+                }
                 edit.putString(
                     f.absolutePath,
                     RomFingerprintCache.encode(length, modified, sha, crc, now)
