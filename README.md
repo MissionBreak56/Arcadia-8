@@ -202,7 +202,7 @@ Abra **Controles** na biblioteca para configurar os perfis.
 
 Os perfis são independentes. Alterar o controle de um console não modifica os outros. A opção **Restaurar padrões** recupera o mapeamento original do sistema selecionado.
 
-A tela de configuração reconhece botões físicos e direções de direcional ou analógico. As ações apresentadas variam de acordo com o console: NES possui A e B; GBA acrescenta L e R; SNES possui A, B, X, Y, L e R. Start, Select e as quatro direções também podem ser configurados.
+A tela de configuração reconhece botões físicos e direções de direcional ou analógico. Os botões **Voltar** e **Mode** são reservados para abrir ou fechar o menu durante a partida e não podem ser atribuídos a ações do jogo. As ações apresentadas variam de acordo com o console: NES possui A e B; GBA acrescenta L e R; SNES possui A, B, X, Y, L e R. Start, Select e as quatro direções também podem ser configurados.
 
 ### Mais de um controle
 
