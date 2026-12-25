@@ -80,6 +80,9 @@ class PlayerActivity : ComponentActivity() {
     private val dpadY = IntArray(PORTS)
     /** Gamepad device id to player slot, in order of first use. */
     private val padPorts = SparseIntArray()
+    /** Press counts by physical device, so disconnecting one pad cannot release another pad's keys. */
+    private val deviceHeld = mutableMapOf<Int, SparseIntArray>()
+    private val deviceInputPorts = mutableMapOf<Int, Int>()
     private val inputManager by lazy { getSystemService(Context.INPUT_SERVICE) as InputManager }
     private var inputListenerRegistered = false
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
@@ -89,7 +92,16 @@ class PlayerActivity : ComponentActivity() {
 
         override fun onInputDeviceRemoved(deviceId: Int) {
             if (!::retroView.isInitialized) return
-            releaseAllInputs()
+            val port = padPorts.get(deviceId, -1)
+            releaseDeviceInputs(deviceId)
+            if (port >= 0) {
+                dpadX[port] = 0
+                dpadY[port] = 0
+                triggerHeld[port][0] = false
+                triggerHeld[port][1] = false
+                selectHeld[port] = false
+                startHeld[port] = false
+            }
             padPorts.delete(deviceId)
             // Compact the remaining player slots after a controller disconnects.
             val devices = (0 until padPorts.size()).map { padPorts.keyAt(it) to padPorts.valueAt(it) }
@@ -464,7 +476,7 @@ class PlayerActivity : ComponentActivity() {
 
         val target = controllerProfiles.mapKey(consoleSystem, code) ?: return super.dispatchKeyEvent(event)
         if (target == ControllerProfiles.UNMAPPED || event.repeatCount > 0) return true
-        press(port, target, down)
+        press(event.deviceId, port, target, down)
         return true
     }
 
@@ -477,12 +489,12 @@ class PlayerActivity : ComponentActivity() {
         if (port < 0) return true
         val x = axisToDpad(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_X))
         val y = axisToDpad(event.getAxisValue(MotionEvent.AXIS_HAT_Y), event.getAxisValue(MotionEvent.AXIS_Y))
-        updateAxis(port, dpadX[port], x, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
-        updateAxis(port, dpadY[port], y, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN)
+        updateAxis(event.deviceId, port, dpadX[port], x, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        updateAxis(event.deviceId, port, dpadY[port], y, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN)
         dpadX[port] = x
         dpadY[port] = y
-        updateTrigger(port, 0, maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)), KeyEvent.KEYCODE_BUTTON_L2)
-        updateTrigger(port, 1, maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)), KeyEvent.KEYCODE_BUTTON_R2)
+        updateTrigger(event.deviceId, port, 0, maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)), KeyEvent.KEYCODE_BUTTON_L2)
+        updateTrigger(event.deviceId, port, 1, maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)), KeyEvent.KEYCODE_BUTTON_R2)
         return true
     }
 
@@ -493,32 +505,64 @@ class PlayerActivity : ComponentActivity() {
     }
 
     /** Routes analog-stick directions through the same per-console remapping as physical D-pad keys. */
-    private fun updateAxis(port: Int, previous: Int, next: Int, negativeKey: Int, positiveKey: Int) {
+    private fun updateAxis(deviceId: Int, port: Int, previous: Int, next: Int, negativeKey: Int, positiveKey: Int) {
         if (previous == next) return
         fun mapped(value: Int): Int? = if (value == 0) null else
             controllerProfiles.mapKey(consoleSystem, if (value < 0) negativeKey else positiveKey)
                 ?.takeIf { it != ControllerProfiles.UNMAPPED }
-        mapped(previous)?.let { press(port, it, false) }
-        mapped(next)?.let { press(port, it, true) }
+        mapped(previous)?.let { press(deviceId, port, it, false) }
+        mapped(next)?.let { press(deviceId, port, it, true) }
     }
 
-    private fun updateTrigger(port: Int, index: Int, value: Float, physicalKey: Int) {
+    private fun updateTrigger(deviceId: Int, port: Int, index: Int, value: Float, physicalKey: Int) {
         val down = value > 0.55f
         if (triggerHeld[port][index] == down) return
         val mapped = controllerProfiles.mapKey(consoleSystem, physicalKey)
-        if (mapped != null && mapped != ControllerProfiles.UNMAPPED) press(port, mapped, down)
+        if (mapped != null && mapped != ControllerProfiles.UNMAPPED) press(deviceId, port, mapped, down)
         triggerHeld[port][index] = down
     }
 
-    private fun press(port: Int, retroKey: Int, down: Boolean) {
-        val counts = held[port]
-        val c = counts.get(retroKey)
+    private fun press(deviceId: Int, port: Int, retroKey: Int, down: Boolean) {
+        val perDevice = deviceHeld.getOrPut(deviceId) { SparseIntArray() }
+        val deviceCount = perDevice.get(retroKey)
+        val portCounts = held[port]
+        val portCount = portCounts.get(retroKey)
         if (down) {
-            counts.put(retroKey, c + 1)
-            if (c == 0) retroView.sendKeyEvent(KeyEvent.ACTION_DOWN, retroKey, port)
-        } else if (c > 0) {
-            counts.put(retroKey, c - 1)
-            if (c == 1) retroView.sendKeyEvent(KeyEvent.ACTION_UP, retroKey, port)
+            perDevice.put(retroKey, deviceCount + 1)
+            deviceInputPorts[deviceId] = port
+            portCounts.put(retroKey, portCount + 1)
+            if (portCount == 0) retroView.sendKeyEvent(KeyEvent.ACTION_DOWN, retroKey, port)
+        } else if (deviceCount > 0) {
+            if (deviceCount == 1) perDevice.delete(retroKey) else perDevice.put(retroKey, deviceCount - 1)
+            if (portCount > 0) {
+                if (portCount == 1) {
+                    portCounts.delete(retroKey)
+                    retroView.sendKeyEvent(KeyEvent.ACTION_UP, retroKey, port)
+                } else {
+                    portCounts.put(retroKey, portCount - 1)
+                }
+            }
+            if (perDevice.size() == 0) {
+                deviceHeld.remove(deviceId)
+                deviceInputPorts.remove(deviceId)
+            }
+        }
+    }
+
+    /** Releases only the keys contributed by one disconnected physical device. */
+    private fun releaseDeviceInputs(deviceId: Int) {
+        val perDevice = deviceHeld.remove(deviceId) ?: return
+        val port = deviceInputPorts.remove(deviceId) ?: return
+        val portCounts = held[port]
+        for (i in 0 until perDevice.size()) {
+            val retroKey = perDevice.keyAt(i)
+            val remaining = (portCounts.get(retroKey) - perDevice.valueAt(i)).coerceAtLeast(0)
+            if (remaining == 0) {
+                portCounts.delete(retroKey)
+                retroView.sendKeyEvent(KeyEvent.ACTION_UP, retroKey, port)
+            } else {
+                portCounts.put(retroKey, remaining)
+            }
         }
     }
 
@@ -536,6 +580,8 @@ class PlayerActivity : ComponentActivity() {
             selectHeld[port] = false
             startHeld[port] = false
         }
+        deviceHeld.clear()
+        deviceInputPorts.clear()
     }
 
     private fun portOf(event: KeyEvent) = portOf(event.device)
