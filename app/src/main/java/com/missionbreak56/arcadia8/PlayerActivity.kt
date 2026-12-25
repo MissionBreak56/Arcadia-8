@@ -254,7 +254,7 @@ class PlayerActivity : ComponentActivity() {
         super.onPause()
         enginePaused = false
         if (ready && !quitting && !failed) {
-            retroView.onPause()
+            // GLRetroView's lifecycle observer already paused the surface and Libretro core in super.onPause().
             saveAuto()
         }
     }
