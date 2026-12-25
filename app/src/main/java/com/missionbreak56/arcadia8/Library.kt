@@ -12,7 +12,6 @@ object Library {
     private const val MAX_ROM_BYTES = 64 * 1024 * 1024
 
     fun load(context: Context, canReadSdcard: Boolean): List<Game> {
-        installBundledRoms(context)
         val local = ArrayList<Game>()
         val seen = HashSet<String>()
         for (file in scanUserRoms(context, canReadSdcard)) {
@@ -23,23 +22,6 @@ object Library {
             local.add(localGame(context, file.first, id, crc, system).also { it.romFile = file.first })
         }
         return local.sortedBy { it.title.lowercase() }
-    }
-
-    private fun installBundledRoms(context: Context) {
-        val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("bundled_roms_installed", false)) return
-        val defaults = listOf(
-            "Metroid Fusion (BR) (www.romsportugues.com).gba" to ConsoleSystem.GBA,
-            "Super Mario World (USA) (PT-BR).sfc" to ConsoleSystem.SNES,
-        )
-        for ((name, system) in defaults) {
-            val target = File(Paths.importedRoms(context), name)
-            if (target.isFile && target.length() > 16) continue
-            try {
-                context.assets.open("roms/$name").use { input -> target.outputStream().use { input.copyTo(it) } }
-            } catch (e: Exception) { Log.e(TAG, "Could not install bundled ROM $name", e) }
-        }
-        prefs.edit().putBoolean("bundled_roms_installed", true).apply()
     }
 
     /** (file, (sha256, crc32)) for readable ROMs in all supported console folders. */
