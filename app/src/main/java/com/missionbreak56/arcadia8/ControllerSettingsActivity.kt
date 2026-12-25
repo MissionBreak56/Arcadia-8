@@ -206,9 +206,9 @@ class ControllerSettingsActivity : ComponentActivity() {
     private fun connectedControllerSummary(): String {
         val devices = InputDevice.getDeviceIds().map { InputDevice.getDevice(it) }.filterNotNull()
             .filter { !it.isVirtual && !it.name.startsWith("sim-") && !it.name.startsWith("virtual-") && (it.supportsSource(InputDevice.SOURCE_GAMEPAD) || it.supportsSource(InputDevice.SOURCE_JOYSTICK)) }
-        if (devices.isEmpty()) return "No Bluetooth/USB controller detected. Connect a controller and reopen this screen."
+        if (devices.isEmpty()) return getString(R.string.controller_none)
         return devices.joinToString(" | ") { device ->
-            "Controller: " + device.name + " - " +
+            getString(R.string.controller_detected, device.name) + " - " +
                 (if (device.supportsSource(InputDevice.SOURCE_GAMEPAD)) "Gamepad " else "") +
                 (if (device.supportsSource(InputDevice.SOURCE_JOYSTICK)) "Analog joystick" else "")
         }
