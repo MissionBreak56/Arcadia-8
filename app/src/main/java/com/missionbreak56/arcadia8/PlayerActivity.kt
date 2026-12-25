@@ -242,6 +242,8 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        // Release held keys before the GL lifecycle observer pauses the emulation core.
+        if (::retroView.isInitialized) releaseAllInputs()
         if (inputListenerRegistered) {
             inputManager.unregisterInputDeviceListener(inputDeviceListener)
             inputListenerRegistered = false
