@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/arcadia8-icon.svg" alt="Arcadia 8" width="280">
+  <img src="assets/arcadia8-banner.svg" alt="Arcadia 8 banner" width="640">
 </p>
 
 # Arcadia 8
