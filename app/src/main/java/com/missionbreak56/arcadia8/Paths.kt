@@ -7,6 +7,7 @@ import android.os.Environment
 import java.io.File
 
 object Paths {
+    private const val MAX_SAVE_BYTES = 64 * 1024 * 1024
     fun importedRoms(c: Context) = dir(File(c.filesDir, "imported-roms"))
     fun saves(c: Context) = dir(File(c.filesDir, "saves"))
     fun states(c: Context) = dir(File(c.filesDir, "states"))
@@ -24,6 +25,34 @@ object Paths {
         if (!f.isDirectory) f.mkdirs()
         return f
     }
+
+    /**
+     * Read through AtomicFile so an interrupted write can recover its previous backup.
+     * The bounded stream prevents corrupt or unexpected files from exhausting memory.
+     */
+    fun readAtomic(target: File, maxBytes: Int = MAX_SAVE_BYTES): ByteArray? {
+        if (!target.exists() && !File(target.path + ".bak").exists()) return null
+        val atomic = AtomicFile(target)
+        return runCatching {
+            atomic.openRead().use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    total += count
+                    if (total > maxBytes) throw java.io.IOException("Save file exceeds $maxBytes bytes")
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+        }.getOrNull()
+    }
+
+    fun hasAtomicFile(target: File): Boolean =
+        target.isFile || File(target.path + ".bak").isFile
 
     fun writeAtomic(target: File, bytes: ByteArray): Boolean {
         val atomic = AtomicFile(target)
