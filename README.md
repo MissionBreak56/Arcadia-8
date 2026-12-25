@@ -119,7 +119,7 @@ Há limites para evitar importações excessivas:
 
 Durante a importação, o aplicativo compara o sistema, o tamanho e o hash SHA-256 dos arquivos. ROMs já importadas são ignoradas e contabilizadas como duplicadas no resultado da operação.
 
-As ROMs importadas são copiadas para a pasta privada do aplicativo. A remoção do aplicativo apaga esses arquivos e os demais dados privados, salvo se houver uma cópia externa.
+Antes de concluir a importação de uma ROM individual, o aplicativo verifica se o arquivo de origem manteve tamanho e data de modificação estáveis e compara o SHA-256 da cópia temporária com o original. Uma cópia incompleta ou alterada é descartada. As ROMs importadas são copiadas para a pasta privada do aplicativo. A remoção do aplicativo apaga esses arquivos e os demais dados privados, salvo se houver uma cópia externa.
 
 ## Capas e informações dos jogos
 
