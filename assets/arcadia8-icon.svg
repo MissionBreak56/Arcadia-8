@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108" role="img" aria-labelledby="title">
+  <title id="title">Arcadia 8</title>
+  <rect width="108" height="108" fill="#BFB3F2"/>
+  <path fill="#FFF6E9" d="M40 41a14 14 0 1 0 28 0a14 14 0 1 0-28 0z"/>
+  <path fill="#FFF6E9" d="M37 65a17 17 0 1 0 34 0a17 17 0 1 0-34 0z"/>
+  <path fill="#5B5285" d="M51.5 33h5v5.5H62v5h-5.5V49h-5v-5.5H46v-5h5.5z"/>
+  <path fill="#F8D57E" d="M50.4 58a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+  <path fill="#F6A6BB" d="M57.4 65a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+  <path fill="#8FD8C1" d="M50.4 72a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+  <path fill="#9CCBF2" d="M43.4 65a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0z"/>
+</svg>
