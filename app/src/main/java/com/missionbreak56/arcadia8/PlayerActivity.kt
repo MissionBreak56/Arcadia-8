@@ -3,7 +3,10 @@ package com.missionbreak56.arcadia8
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.hardware.input.InputManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.SparseIntArray
 import android.view.InputDevice
@@ -76,6 +79,26 @@ class PlayerActivity : ComponentActivity() {
     private val dpadY = IntArray(PORTS)
     /** Gamepad device id to player slot, in order of first use. */
     private val padPorts = SparseIntArray()
+    private val inputManager by lazy { getSystemService(Context.INPUT_SERVICE) as InputManager }
+    private var inputListenerRegistered = false
+    private val inputDeviceListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = Unit
+
+        override fun onInputDeviceChanged(deviceId: Int) = Unit
+
+        override fun onInputDeviceRemoved(deviceId: Int) {
+            if (!::retroView.isInitialized) return
+            releaseAllInputs()
+            padPorts.delete(deviceId)
+            // Compact the remaining player slots after a controller disconnects.
+            val devices = (0 until padPorts.size()).map { padPorts.keyAt(it) to padPorts.valueAt(it) }
+                .sortedBy { it.second }
+            padPorts.clear()
+            devices.forEachIndexed { index, entry ->
+                padPorts.put(entry.first, index.coerceAtMost(PORTS - 1))
+            }
+        }
+    }
 
     private val hideOsd = Runnable { osd.animate().alpha(0f).setDuration(300).start() }
 
@@ -209,12 +232,20 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!inputListenerRegistered) {
+            inputManager.registerInputDeviceListener(inputDeviceListener, Handler(Looper.getMainLooper()))
+            inputListenerRegistered = true
+        }
         hideSystemUi()
         // The lifecycle observer restarts the engine after this returns; keep it paused under the menu.
         if (menuOpen) root.post { if (menuOpen) pauseEngine() }
     }
 
     override fun onPause() {
+        if (inputListenerRegistered) {
+            inputManager.unregisterInputDeviceListener(inputDeviceListener)
+            inputListenerRegistered = false
+        }
         // ON_PAUSE has already been dispatched to GLRetroView here (fragments and lifecycle callbacks run
         // before Activity.onPause), so the GL thread is idle and the core can be touched directly.
         super.onPause()
