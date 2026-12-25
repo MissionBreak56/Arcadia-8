@@ -54,6 +54,10 @@ class ControllerSettingsActivity : ComponentActivity() {
                 waitingForTarget = null
                 renderRowsOnly()
                 status.text = getString(R.string.controller_capture_cancelled)
+            } else if (event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) {
+                waitingForTarget = null
+                renderRowsOnly()
+                status.text = getString(R.string.controller_capture_reserved)
             } else {
                 profiles.setActionMapping(selectedSystem, target, event.keyCode)
                 waitingForTarget = null
