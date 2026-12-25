@@ -94,7 +94,7 @@ class ControllerSettingsActivity : ComponentActivity() {
         }
         return super.dispatchGenericMotionEvent(event)
     }
-    private fun render() {
+    private fun render(focusSystem: Boolean = true) {
         content.removeAllViews()
         content.addView(TextView(this).apply {
             text = getString(R.string.controller_title)
@@ -112,7 +112,9 @@ class ControllerSettingsActivity : ComponentActivity() {
                 LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
         }
         content.addView(systems)
-        systems.post { systems.getChildAt(ConsoleSystem.entries.indexOf(selectedSystem))?.requestFocus() }
+        if (focusSystem) {
+            systems.post { systems.getChildAt(ConsoleSystem.entries.indexOf(selectedSystem))?.requestFocus() }
+        }
         status = TextView(this).apply {
             text = getString(R.string.controller_ready, selectedSystem.displayName)
             setTextColor(0xFFFFC66D.toInt()); textSize = 14f; setPadding(0, dp(16), 0, dp(12))
@@ -134,15 +136,25 @@ class ControllerSettingsActivity : ComponentActivity() {
     }
 
     private fun renderRowsOnly(focusTarget: Int? = null) {
-        render()
-        if (focusTarget != null) content.post {
+        // Rebuilding rows must not asynchronously steal focus back to the console selector.
+        render(focusSystem = false)
+        content.post {
+            var targetView: View? = null
             for (index in 0 until content.childCount) {
                 val row = content.getChildAt(index) as? LinearLayout ?: continue
                 for (childIndex in 0 until row.childCount) {
                     val child = row.getChildAt(childIndex)
-                    if (child.tag == focusTarget) child.requestFocus()
+                    if (focusTarget != null && child.tag == focusTarget) {
+                        targetView = child
+                        break
+                    }
+                    if (focusTarget == null && targetView == null && child is Button) {
+                        targetView = child
+                    }
                 }
+                if (targetView != null) break
             }
+            targetView?.requestFocus()
         }
     }
 
