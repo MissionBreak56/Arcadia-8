@@ -448,6 +448,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         val port = portOf(event)
+        if (port < 0) return true // Ignore controllers beyond the four Libretro player ports.
         when (code) {
             KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_MODE -> {
                 if (first) openMenu()
@@ -473,6 +474,7 @@ class PlayerActivity : ComponentActivity() {
             return super.dispatchGenericMotionEvent(event)
         }
         val port = portOf(event.device)
+        if (port < 0) return true
         val x = axisToDpad(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_X))
         val y = axisToDpad(event.getAxisValue(MotionEvent.AXIS_HAT_Y), event.getAxisValue(MotionEvent.AXIS_Y))
         updateAxis(port, dpadX[port], x, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -548,7 +550,9 @@ class PlayerActivity : ComponentActivity() {
         if (device == null || !device.supportsSource(InputDevice.SOURCE_JOYSTICK)) return 0
         val i = padPorts.indexOfKey(device.id)
         if (i >= 0) return padPorts.valueAt(i)
-        val port = padPorts.size().coerceAtMost(PORTS - 1)
+        // Never merge additional physical controllers into player 4: that would combine inputs.
+        if (padPorts.size() >= PORTS) return -1
+        val port = padPorts.size()
         padPorts.put(device.id, port)
         return port
     }
