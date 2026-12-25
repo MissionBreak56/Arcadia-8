@@ -1,142 +1,467 @@
 <p align="center">
-  <img src="assets/arcadia8-banner-rounded.svg" alt="Arcadia 8 banner with rounded corners" width="640">
+  <img src="assets/arcadia8-banner-rounded.svg" alt="Banner do Arcadia 8 com bordas arredondadas" width="640">
 </p>
 
 # Arcadia 8
 
-An independent Android TV retro gaming app with NES, Game Boy Advance and Super Nintendo support. Android application ID: `com.arcadia8.tv`.
-It is made for low end TVs: it runs well on a 32 bit, 1 GB RAM, GLES 2.0 only television.
+**Arcadia 8** é um aplicativo independente de jogos retrô para Android TV. Ele organiza ROMs locais em uma biblioteca e executa jogos de **Nintendo Entertainment System (NES)**, **Game Boy Advance (GBA)** e **Super Nintendo (SNES)** por meio do LibretroDroid e de núcleos Libretro.
 
-## Original project and attribution
+O projeto foi desenvolvido com foco em televisores e dispositivos Android de recursos limitados. A interface funciona em orientação horizontal e exige suporte a OpenGL ES 2.0.
 
-Arcadia 8 is based on **Retro**, an original Android TV retro gaming app created by **Udhaykumar Bala**. The project began from the upstream source and has since been substantially modified and expanded into a multi-system application, including NES, Game Boy Advance and Super Nintendo support, an expanded ROM library and explorer, controller profiles, and additional save-state and library features.
+| Informação | Valor |
+| --- | --- |
+| Nome do aplicativo | Arcadia 8 |
+| Identificador Android | `com.arcadia8.tv` |
+| Versão definida no código | `1.0.0` |
+| Código da versão | `6` |
+| Android mínimo | Android 8.0 (API 26) |
+| Android SDK de compilação | API 34 |
+| Arquiteturas nativas | `armeabi-v7a` e `arm64-v8a` |
+| Licença do projeto | GNU GPL v3.0 |
 
-- **Original project:** [udhaykumarbala/tv-vibehack-retro](https://github.com/udhaykumarbala/tv-vibehack-retro)
-- **Original author:** [Udhaykumar Bala](https://github.com/udhaykumarbala)
-- **Original license:** GNU General Public License v3.0 (GPL-3.0). The Arcadia 8 derivative remains under GPL-3.0; see [LICENSE](LICENSE) and the [upstream license](https://github.com/udhaykumarbala/tv-vibehack-retro/blob/main/LICENSE).
+## Índice
 
-Arcadia 8 is an independent derivative project, not the official upstream repository. The original project and its author are credited here; changes made in Arcadia 8 are separate from the original author's work.
+- [Recursos](#recursos)
+- [Sistemas e formatos compatíveis](#sistemas-e-formatos-compatíveis)
+- [Biblioteca de jogos](#biblioteca-de-jogos)
+- [Importação e gerenciamento de ROMs](#importação-e-gerenciamento-de-roms)
+- [Capas e informações dos jogos](#capas-e-informações-dos-jogos)
+- [Controles](#controles)
+- [Emulação, imagem e salvamentos](#emulação-imagem-e-salvamentos)
+- [Armazenamento de dados](#armazenamento-de-dados)
+- [Compatibilidade e limitações](#compatibilidade-e-limitações)
+- [Arquitetura do projeto](#arquitetura-do-projeto)
+- [Compilação](#compilação)
+- [Assinatura e verificação do APK](#assinatura-e-verificação-do-apk)
+- [Testes registrados](#testes-registrados)
+- [Projeto original, créditos e licenças](#projeto-original-créditos-e-licenças)
 
-## What it does
+## Recursos
 
-- **Library**: a hero area for the focused game and separate shelves for **Continue**, **NES**, **Game Boy Advance**, **Super Nintendo** and **Favourites**.
-  Pitch black background, Outfit type, an ambient glow in the focused game's colour and one glass
-  highlight that springs between tiles.
-- **Your own files**: `.nes`, `.gba`, `.sfc` and `.smc` files are scanned from `/sdcard/Roms/NES/`, `/sdcard/Roms/GBA/` and `/sdcard/Roms/SNES/`. The built-in TV-friendly file explorer also browses internal/shared storage, opens Downloads and imports individual ROM files.
-- **Built in players**: [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) with FCEUmm for NES, mGBA for GBA and Snes9x for SNES. Three manual save-state slots, battery saves and automatic resume are available per game.
+- Biblioteca visual com destaque para o jogo selecionado.
+- Prateleiras separadas para **Continuar**, **NES**, **Game Boy Advance**, **Super Nintendo** e **Favoritos**. Prateleiras sem jogos não são exibidas.
+- Importação de ROMs individuais e de arquivos ZIP.
+- Navegação por pastas do armazenamento compartilhado e acesso direto à pasta Downloads no explorador.
+- Identificação de ROMs duplicadas por hash SHA-256.
+- Busca de capas, títulos e descrições por meio da API da Wikipedia.
+- Perfis de controles independentes para NES, GBA e SNES.
+- Suporte de entrada para controles e direcional analógico.
+- Até quatro portas de controle no código do reprodutor, conforme o suporte do dispositivo, do núcleo e do jogo.
+- Três espaços de salvamento manual por jogo, salvamento automático e dados de bateria (SRAM).
+- Opções de proporção de imagem para NES e filtros de imagem nítido ou suave.
+- Núcleos nativos para dispositivos Android de 32 e 64 bits.
 
-## Controls
+## Sistemas e formatos compatíveis
 
-### Library
+| Sistema | Núcleo Libretro | Extensões aceitas | Biblioteca nativa |
+| --- | --- | --- | --- |
+| Nintendo Entertainment System (NES) | FCEUmm | `.nes` | `libfceumm_libretro_android.so` |
+| Game Boy Advance (GBA) | mGBA | `.gba` | `libmgba_libretro_android.so` |
+| Super Nintendo (SNES) | Snes9x | `.sfc`, `.smc` | `libsnes9x_libretro_android.so` |
 
-| Action | Xbox controller | TV remote |
+O aplicativo usa o [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) como integração Android para executar os núcleos.
+
+Os arquivos dos núcleos não são mantidos no repositório. O script `app/cores/fetch-cores.sh` baixa as bibliotecas para as arquiteturas `armeabi-v7a` e `arm64-v8a` durante a preparação da compilação.
+
+## Biblioteca de jogos
+
+A tela principal apresenta o jogo em foco em uma área de destaque e organiza os títulos em prateleiras horizontais.
+
+- **Continuar:** jogos abertos recentemente que ainda possuem um arquivo de ROM disponível.
+- **NES:** ROMs identificadas como jogos de NES.
+- **Game Boy Advance:** ROMs de GBA.
+- **Super Nintendo:** ROMs de SNES.
+- **Favoritos:** jogos marcados pelo usuário.
+
+A seleção usa foco de controle remoto ou gamepad. O destaque visual acompanha o item selecionado, e a arte de capa pode ser apresentada junto ao título e às informações disponíveis.
+
+A lista é formada por ROMs encontradas nas pastas compatíveis e por arquivos importados para o armazenamento privado do aplicativo. O Arcadia 8 não oferece um catálogo online de jogos.
+
+## Importação e gerenciamento de ROMs
+
+Abra **Explorar ROMs** na biblioteca para acessar o explorador integrado.
+
+O explorador permite:
+
+- Navegar pelas pastas acessíveis do armazenamento compartilhado.
+- Abrir a pasta **Downloads**.
+- Selecionar um ou vários arquivos.
+- Selecionar todos os arquivos compatíveis da pasta atual ou limpar a seleção.
+- Importar ROMs individuais ou arquivos ZIP.
+- Atualizar a listagem, voltar uma pasta, retornar ao início ou fechar o explorador.
+
+### Pastas reconhecidas automaticamente
+
+O aplicativo procura ROMs nestes caminhos do armazenamento compartilhado:
+
+| Sistema | Pasta |
+| --- | --- |
+| NES | `/sdcard/Roms/NES/` |
+| GBA | `/sdcard/Roms/GBA/` |
+| SNES | `/sdcard/Roms/SNES/` |
+
+Também são identificados os jogos importados pelo próprio explorador, que ficam no armazenamento privado do aplicativo.
+
+### Importação de arquivos ZIP
+
+O explorador extrai somente arquivos com extensões compatíveis com os sistemas suportados. O nome do arquivo é reduzido ao nome-base durante a extração, sem preservar caminhos internos do ZIP.
+
+Há limites para evitar importações excessivas:
+
+- Até **100 entradas** por arquivo ZIP.
+- Até **64 MiB** por ROM.
+- Até **128 MiB** de dados extraídos por arquivo ZIP.
+- ROMs com tamanho inferior ou igual a 16 bytes são rejeitadas.
+
+### Detecção de duplicatas
+
+Durante a importação, o aplicativo compara o sistema, o tamanho e o hash SHA-256 dos arquivos. ROMs já importadas são ignoradas e contabilizadas como duplicadas no resultado da operação.
+
+As ROMs importadas são copiadas para a pasta privada do aplicativo. A remoção do aplicativo apaga esses arquivos e os demais dados privados, salvo se houver uma cópia externa.
+
+## Capas e informações dos jogos
+
+O Arcadia 8 possui um serviço de busca de metadados implementado em `MetadataScraper.kt`.
+
+### Como funciona
+
+1. O nome do arquivo da ROM é normalizado para gerar um título de pesquisa.
+2. O aplicativo consulta primeiro a Wikipedia em português.
+3. Quando não encontra uma correspondência suficientemente forte, tenta a Wikipedia em inglês.
+4. Resultados com baixa confiança são descartados para reduzir o risco de associar a capa ou a descrição de outro jogo.
+5. Os dados aceitos são armazenados em cache para uso posterior.
+
+A busca é iniciada durante a atualização da biblioteca. O botão **Buscar capas e dados** solicita uma nova verificação manual.
+
+O serviço atual pode preencher o título, a descrição e o endereço da capa. Ele não garante que autor, ano, gênero ou número de jogadores sejam encontrados. Esses campos podem permanecer vazios.
+
+### Cache e conexão
+
+- As consultas usam a API da Wikipedia.
+- As capas são baixadas somente por HTTPS.
+- O download de cada imagem tem limite de 4 MiB.
+- As imagens são armazenadas em cache no dispositivo e decodificadas em tamanho adequado à interface.
+- Uma tentativa automática malsucedida não é repetida antes de seis horas, salvo quando o usuário solicita uma nova busca manual.
+
+A conexão com a internet é necessária para consultar metadados e baixar capas. A biblioteca local e os jogos já importados não dependem de um catálogo online.
+
+## Controles
+
+O aplicativo foi projetado para funcionar com controles de TV e gamepads. Os mapeamentos padrão podem variar conforme o dispositivo; os perfis permitem ajustar os comandos reconhecidos pelo Android.
+
+### Navegação na biblioteca
+
+| Ação | Controle Xbox (padrão) | Controle remoto da TV |
 | --- | --- | --- |
-| Move | D-pad or left stick | D-pad |
-| Play | A | OK |
-| Favourite | Y | Menu, or hold OK |
-| Back / exit | B | Back |
+| Navegar | Direcional ou analógico esquerdo | Direcional |
+| Abrir jogo selecionado | A | OK |
+| Adicionar ou remover favorito | Y; também Menu ou toque longo em OK | Menu ou toque longo em OK |
 
-### In game
+### Mapeamentos padrão durante o jogo
 
-The default mapping follows a Nintendo-style layout. Open **Controller setup** in the library to remap physical buttons and analog-stick directions. Profiles are saved separately for NES, GBA and SNES.
+Os mapeamentos abaixo representam o padrão de um controle Xbox. A coluna do console indica o botão lógico enviado ao núcleo de emulação.
 
-| NES | Xbox controller | TV remote |
-| --- | --- | --- |
-| D-pad | D-pad or left stick | D-pad |
-| A | B or Y | OK |
-| B | A or X | |
-| Start | Start (Menu button) | Menu |
-| Select | Select (View button) | |
-| In-game menu | Guide, or Select + Start together | Back |
+| Entrada do Xbox | NES | GBA | SNES |
+| --- | --- | --- | --- |
+| A | B | B | B |
+| B | A | A | A |
+| X | B | Não atribuído | Y |
+| Y | A | Não atribuído | X |
+| LB / L1 | Não atribuído | L | L |
+| RB / R1 | Não atribuído | R | R |
+| Start | Start | Start | Start |
+| Select | Select | Select | Select |
+| Direcional / analógico esquerdo | Direções | Direções | Direções |
 
-Each additional controller plays as the next player (player 2 is the second pad).
+O botão **OK** do controle remoto é reconhecido como ação principal. A disponibilidade de cada botão lógico depende do sistema e do jogo.
 
-The in-game menu has **Resume**, a selector for three independent save slots, **Save state**, **Load state**, **Reset**, **Aspect** (NES only), **Filter** and **Quit to library**. Leaving a game in any way (Quit, Home,
-switching apps) saves an automatic state; the game's tile then says **Continue**.
+### Menu durante o jogo
 
-### Display
+O menu do emulador pode ser aberto pelo botão **Voltar** do controle remoto ou pelo botão **Guide/Mode** do gamepad. A combinação **Select + Start** também abre o menu.
 
-NES display settings retain the original 4:3 and pixel-perfect modes. GBA and SNES use their core defaults.
+O menu disponibiliza:
 
-## Known limitations
+- Continuar o jogo.
+- Selecionar um dos três espaços de salvamento.
+- Salvar ou carregar o estado selecionado.
+- Reiniciar o jogo.
+- Alterar a proporção de imagem, quando disponível.
+- Alternar entre filtro nítido e suave.
+- Voltar à biblioteca.
 
-- The app does not provide an online game catalog or download ROMs. Add your own legally obtained ROM files through the built-in explorer or the supported ROM folders.
+### Configuração dos controles
 
-## Standalone app
+Abra **Controles** na biblioteca para configurar os perfis.
 
-Arcadia 8 is independent and starts from the Android TV launcher through its own `LEANBACK_LAUNCHER` activity. It has no runtime dependency on tv-vibehack.
+1. Escolha NES, GBA ou SNES.
+2. Selecione a ação que deseja configurar.
+3. Pressione o botão físico ou a direção que deverá executar aquela ação.
+4. O mapeamento é salvo no perfil do console selecionado.
 
-### Verifying a release APK
+Os perfis são independentes. Alterar o controle de um console não modifica os outros. A opção **Restaurar padrões** recupera o mapeamento original do sistema selecionado.
 
-Before installing a release APK, check that it is the published file and that it is signed with Retro's release
-key. Each release lists the APK's SHA-256 and the signer digest in its release notes.
+A tela de configuração reconhece botões físicos e direções de direcional ou analógico. As ações apresentadas variam de acordo com o console: NES possui A e B; GBA acrescenta L e R; SNES possui A, B, X, Y, L e R. Start, Select e as quatro direções também podem ser configurados.
 
-```sh
-shasum -a 256 retro-release.apk                 # or: sha256sum retro-release.apk
-apksigner verify -print-certs retro-release.apk  # from the Android SDK build-tools
-```
+### Mais de um controle
 
-The debug APK produced in this working copy is signed with the PC's existing Android debug key. It is not a release build and must not be treated as an official signed release.
+O reprodutor mantém até quatro portas de entrada e associa gamepads à próxima porta disponível conforme são utilizados. Controles remotos e dispositivos que não sejam reconhecidos como joystick são direcionados à primeira porta.
 
-## Legal policy
+O funcionamento de vários controles ao mesmo tempo depende do núcleo Libretro, do jogo e do hardware conectado. A compatibilidade de todos os modelos de controle ainda não foi validada.
 
-- **No commercial ROMs.** This project does not ship, link to or help find copyrighted games.
-- You can add **your own dumps** of cartridges you own to `/sdcard/Roms/NES/`, `/sdcard/Roms/GBA/` and `/sdcard/Roms/SNES/`.
-- Personal ROM dumps are local data and must not be committed or redistributed. ROM files are intentionally excluded from this source repository; import your own legally obtained files into the app.
+## Emulação, imagem e salvamentos
 
-## Repository layout
+### Núcleos de emulação
 
-```
-LICENSE                 GPL-3.0
-app/                    the Android app (Gradle project)
-  cores/fetch-cores.sh  downloads FCEUmm, mGBA and Snes9x for both Android ABIs
-  cores/SHA256SUMS      checksums of the native cores used by the last build
-```
+| Sistema | Núcleo utilizado |
+| --- | --- |
+| NES | FCEUmm |
+| GBA | mGBA |
+| SNES | Snes9x |
 
-## Building
+O emulador é executado em um processo Android separado, identificado como `:player`. Isso permite encerrar o processo do jogo ao sair do reprodutor e liberar os recursos nativos utilizados por ele.
 
-Requirements: JDK 17 and the Android SDK (platform 34, build tools 34).
+### Opções de imagem
+
+- **NES:** proporção 4:3 ou modo de pixels perfeitos.
+- **GBA e SNES:** proporção padrão definida pelo núcleo.
+- **Filtro:** alternância entre imagem nítida e suave.
+
+A opção de proporção do menu é exibida somente durante jogos de NES.
+
+### Salvamentos
+
+Cada jogo possui três espaços independentes para estados de jogo, além do estado automático.
+
+| Tipo | Finalidade |
+| --- | --- |
+| Estado automático | Permite retomar o jogo após sair ou interromper a execução. |
+| Slots 1, 2 e 3 | Salvamentos manuais independentes, selecionados no menu do emulador. |
+| SRAM | Dados persistentes de bateria utilizados pelos jogos e pelo núcleo. |
+
+O estado automático é salvo quando o aplicativo é pausado ou quando o usuário retorna à biblioteca. Na próxima abertura do jogo, o aplicativo tenta restaurar esse estado.
+
+Os salvamentos são identificados por jogo. A implementação atual utiliza gravação por arquivo temporário e renomeação para reduzir o risco de deixar um arquivo de estado parcialmente escrito.
+
+## Armazenamento de dados
+
+Os arquivos importados e os dados de emulação ficam no armazenamento privado do aplicativo. Os caminhos abaixo são subpastas do diretório interno de dados ou do diretório de cache do Android:
+
+| Dados | Diretório relativo |
+| --- | --- |
+| ROMs importadas | `files/imported-roms/` |
+| Dados de bateria (SRAM) | `files/saves/` |
+| Estados automáticos e slots | `files/states/` |
+| Dados auxiliares dos núcleos | `files/system/` |
+| Capas em cache | `cache/covers/` |
+
+Os caminhos internos completos são definidos pelo Android e variam conforme o dispositivo e o usuário instalado.
+
+A biblioteca também pode localizar ROMs nas pastas compartilhadas `/sdcard/Roms/` indicadas anteriormente. O acesso a essas pastas depende da permissão de armazenamento e das regras de armazenamento da versão do Android utilizada.
+
+## Compatibilidade e limitações
+
+### Requisitos do aplicativo
+
+- Android 8.0 (API 26) ou superior.
+- OpenGL ES 2.0.
+- Arquitetura ARM de 32 ou 64 bits: `armeabi-v7a` ou `arm64-v8a`.
+- Controle remoto ou gamepad para navegação e comandos durante o jogo.
+
+O aplicativo declara suporte opcional aos recursos Android TV, tela sensível ao toque e gamepad. OpenGL ES 2.0 é o requisito gráfico declarado no manifesto.
+
+### Limitações conhecidas
+
+- Não existe catálogo online de jogos.
+- O aplicativo não fornece ROMs comerciais nem links para baixá-las.
+- Capas e metadados dependem da disponibilidade e da qualidade dos resultados da Wikipedia.
+- Autor, ano, gênero e número de jogadores não são preenchidos de forma garantida pelo serviço atual de metadados.
+- O limite de leitura e importação de ROMs é de 64 MiB por arquivo.
+- A navegação direta por pastas compartilhadas utiliza o modelo de armazenamento legado do Android; o comportamento pode variar entre fabricantes e versões do sistema.
+- A remapeação de controles físicos e a reprodução de NES ainda precisam de validação manual adicional em hardware real.
+- O número efetivo de jogadores simultâneos depende do jogo, do núcleo e dos controles conectados.
+
+## Arquitetura do projeto
+
+O aplicativo é organizado em componentes Kotlin, layouts e recursos Android.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `LibraryActivity.kt` | Tela principal, prateleiras, foco, favoritos e atualização da biblioteca. |
+| `Library.kt` | Localização, leitura e identificação das ROMs. |
+| `TileAdapter.kt` | Itens de jogo e interação com os cartões da biblioteca. |
+| `PlayerActivity.kt` | Inicialização do núcleo, entrada dos controles, menu e salvamentos. |
+| `RomExplorerActivity.kt` | Navegação, seleção, importação de ROMs e extração de ZIP. |
+| `ControllerSettingsActivity.kt` | Interface de configuração dos controles. |
+| `ControllerProfiles.kt` | Mapeamentos padrão e personalizados por console. |
+| `ConsoleSystem.kt` | Sistemas, extensões e nomes das bibliotecas nativas. |
+| `MetadataScraper.kt` | Pesquisa e cache de metadados na Wikipedia. |
+| `Covers.kt` | Download, decodificação e cache de capas. |
+| `Paths.kt` | Diretórios de ROMs, capas, SRAM e estados de jogo. |
+| `Prefs.kt` | Favoritos, jogos recentes e preferências da biblioteca. |
+| `Game.kt` | Modelo de dados dos jogos. |
+| `GlassView.kt` e `CoverDrawable.kt` | Elementos visuais da seleção e capas geradas. |
+
+### Principais tecnologias
+
+- Kotlin e Android SDK.
+- Android Gradle Plugin 8.5.2.
+- Kotlin Android Plugin 2.0.21.
+- Gradle 8.9.
+- LibretroDroid 0.14.0.
+- FCEUmm, mGBA e Snes9x.
+- AndroidX Activity, Lifecycle e RecyclerView.
+- Kotlin Coroutines.
+- OpenGL ES 2.0.
+
+As versões e dependências acima correspondem à configuração atual dos arquivos Gradle do repositório e podem mudar em atualizações futuras.
+
+## Compilação
+
+### Requisitos de desenvolvimento
+
+- JDK 17.
+- Android SDK com plataforma 34.
+- Android SDK Build Tools 34.
+- Bash, `curl`, `unzip` e `sha256sum` para preparar os núcleos.
+- Acesso à internet para baixar Gradle, dependências e bibliotecas nativas.
+
+No Windows, utilize WSL ou um ambiente Bash compatível. O repositório contém o wrapper `gradlew` para shell; não contém atualmente o arquivo `gradlew.bat`.
+
+### 1. Obter os núcleos nativos
+
+Na raiz do repositório, execute:
 
 ```sh
 cd app
-cores/fetch-cores.sh            # fetch all three cores for armeabi-v7a and arm64-v8a
-./gradlew assembleDebug         # app/build/outputs/apk/debug/retro-debug.apk
+bash cores/fetch-cores.sh
 ```
 
-Install with `adb install -r`.
+O script baixa FCEUmm, mGBA e Snes9x para `armeabi-v7a` e `arm64-v8a`, extrai as bibliotecas para `src/main/jniLibs/` e gera `cores/SHA256SUMS`.
 
-Debug builds use the existing Android user debug key at `~/.android/debug.keystore`. Release builds (`./gradlew assembleRelease`) are signed
-with a private key that is not part of this repository. Point the build at it with `app/keystore.properties`
-(ignored by git):
+Os binários são obtidos do [Libretro Buildbot](https://buildbot.libretro.com/). O endereço utilizado aponta para a versão nightly mais recente; portanto, os binários podem mudar entre compilações. O arquivo `SHA256SUMS` registra os hashes dos arquivos baixados naquela execução, mas não representa uma assinatura digital do fornecedor.
+
+### 2. Compilar a versão de depuração
+
+Ainda dentro da pasta `app`:
+
+```sh
+./gradlew assembleDebug
+```
+
+O Gradle executa a tarefa `checkCores` antes da compilação. Ela interrompe o processo e informa o arquivo ausente caso algum dos seis núcleos nativos não esteja presente.
+
+O APK de depuração será gerado em:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+### 3. Instalar em um dispositivo conectado
+
+Com a depuração USB ou ADB sem fio habilitada:
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+A opção `-r` reinstala o aplicativo preservando os dados quando a assinatura do APK é compatível com a versão já instalada.
+
+### 4. Compilar uma versão de lançamento
+
+A compilação de lançamento exige uma chave privada de assinatura própria. Essa chave e a senha não fazem parte do repositório.
+
+Crie `app/keystore.properties` localmente, sem adicioná-lo ao Git:
 
 ```properties
-storeFile=/path/outside/the/repo/release.jks
-storePasswordFile=/path/outside/the/repo/release.password
-keyAlias=retro-release
+storeFile=/caminho/fora/do/repositorio/arcadia8-release.jks
+storePasswordFile=/caminho/fora/do/repositorio/arcadia8-release.password
+keyAlias=alias-da-chave
 ```
 
-or with the `RETRO_RELEASE_STORE_FILE`, `RETRO_RELEASE_STORE_PASSWORD_FILE` and `RETRO_RELEASE_KEY_ALIAS`
-environment variables. A release build without them stops with an error instead of producing an APK signed
-with another key.
+O arquivo indicado por `storePasswordFile` deve conter a senha do keystore. A configuração atual usa essa mesma senha como senha da chave.
 
-The APK contains FCEUmm, mGBA and Snes9x native cores for `armeabi-v7a` (32-bit ARM) and `arm64-v8a`.
+Como alternativa, configure as variáveis de ambiente:
 
-## Tested device
+- `RETRO_RELEASE_STORE_FILE`
+- `RETRO_RELEASE_STORE_PASSWORD_FILE`
+- `RETRO_RELEASE_KEY_ALIAS`
 
-Validated on a TCL 43S615-class Android TV (Android 11, 32-bit ARM) over wireless ADB: installation, library launch, GBA and SNES game launch/rendering, three GBA save-state slots (create and load), library navigation, file explorer, and controller-settings screen. Physical gamepad remapping and NES playback still require hands-on controller/ROM validation.
+Depois, execute:
 
-## Credits
+```sh
+./gradlew assembleRelease
+```
 
-- **Original application:** [Retro / tv-vibehack-retro](https://github.com/udhaykumarbala/tv-vibehack-retro), created by [Udhaykumar Bala](https://github.com/udhaykumarbala). Arcadia 8 is a modified derivative of this project.
+A tarefa de verificação de assinatura interrompe a compilação quando a chave não está configurada corretamente. A chave, o arquivo de senha e suas cópias de segurança devem permanecer fora do repositório.
 
-- [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) by Filippo Scognamiglio, GPL-3.0: the libretro
-  frontend that powers Lemuroid.
-- [FCEUmm](https://github.com/libretro/libretro-fceumm), [mGBA](https://github.com/libretro/mgba) and [Snes9x](https://github.com/libretro/snes9x) libretro cores, built by the [Libretro buildbot](https://buildbot.libretro.com/).
-- [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, SIL Open Font License 1.1
-  (see `app/FONT-LICENSE-OFL.txt`).
-- Visual design and the glass highlight are adapted from
-  [tv-vibehack](https://github.com/Gathin23/tv-vibehack) by Gathin23 (MIT).
+O APK de lançamento será gerado em:
 
-## License
+```text
+app/build/outputs/apk/release/app-release.apk
+```
 
-GPL-3.0. See [LICENSE](LICENSE).
+## Assinatura e verificação do APK
+
+Antes de distribuir um APK, calcule seu SHA-256 e confira o certificado de assinatura:
+
+```sh
+sha256sum app-release.apk
+apksigner verify --verbose --print-certs app-release.apk
+```
+
+O `apksigner` faz parte do Android SDK Build Tools. Registre o hash do APK e o digest SHA-256 do certificado nas notas da versão distribuída. Para confirmar a autenticidade de um arquivo recebido, compare esses valores com informações obtidas de uma fonte confiável do projeto.
+
+Os APKs de depuração utilizam a chave de depuração do usuário da máquina de compilação, localizada normalmente em `~/.android/debug.keystore`. Essa assinatura é diferente da chave privada configurada para lançamentos. O Android não permite instalar uma atualização sobre outra versão quando as assinaturas são incompatíveis; pode ser necessário desinstalar a versão anterior, o que remove os dados privados do aplicativo.
+
+## Testes registrados
+
+O projeto registra validação em uma Android TV da classe **TCL 43S615**, com Android 11 e ARM de 32 bits, usando ADB sem fio.
+
+Foram verificadas:
+
+- Instalação e abertura da biblioteca.
+- Inicialização e renderização de jogos GBA e SNES.
+- Criação e carregamento dos três slots de salvamento de GBA.
+- Navegação da biblioteca.
+- Explorador de arquivos.
+- Abertura da tela de configuração dos controles.
+
+Ainda precisam de validação manual adicional a reprodução de jogos NES e a remapeação física de controles em diferentes modelos de gamepad.
+
+Esses registros descrevem os testes realizados no dispositivo indicado; não representam garantia de compatibilidade com todos os televisores, controles ou ROMs.
+
+## Projeto original, créditos e licenças
+
+### Projeto original e atribuição
+
+O Arcadia 8 é derivado do **Retro**, aplicativo de jogos retrô para Android TV criado por **Udhaykumar Bala**.
+
+- Projeto original: [udhaykumarbala/tv-vibehack-retro](https://github.com/udhaykumarbala/tv-vibehack-retro)
+- Autor original: [Udhaykumar Bala](https://github.com/udhaykumarbala)
+- Licença do projeto original: GNU General Public License v3.0.
+
+O Arcadia 8 é um projeto derivado independente. Não é o repositório oficial do Retro, e as alterações específicas do Arcadia 8 são de responsabilidade deste projeto.
+
+### Créditos de componentes e recursos
+
+- [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), de Filippo Scognamiglio, frontend Libretro para Android.
+- [FCEUmm](https://github.com/libretro/libretro-fceumm), núcleo utilizado para NES.
+- [mGBA](https://github.com/libretro/mgba), núcleo utilizado para Game Boy Advance.
+- [Snes9x](https://github.com/libretro/snes9x), núcleo utilizado para Super Nintendo.
+- [Libretro Buildbot](https://buildbot.libretro.com/), origem dos binários Android dos núcleos.
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts), tipografia licenciada sob SIL Open Font License 1.1. Consulte `app/FONT-LICENSE-OFL.txt`.
+- [tv-vibehack](https://github.com/Gathin23/tv-vibehack), de Gathin23, referência visual e de destaque em vidro, sob licença MIT.
+
+Consulte as licenças de cada componente e núcleo em seus respectivos repositórios. Os créditos acima não substituem os avisos de licença distribuídos com cada dependência.
+
+### Política de ROMs
+
+- Este repositório não distribui ROMs comerciais.
+- O usuário deve importar seus próprios arquivos de jogos, obtidos legalmente.
+- Não envie ROMs, dumps de cartuchos ou arquivos de jogos ao Git.
+- Arquivos de ROM e materiais locais de teste são excluídos pelo `.gitignore`.
+- O aplicativo não oferece catálogo online nem serviço de download de jogos.
+
+### Licença do Arcadia 8
+
+O código derivado do Arcadia 8 permanece sob a **GNU General Public License v3.0 (GPL-3.0)**. Consulte o arquivo [LICENSE](LICENSE) para obter o texto completo da licença.
