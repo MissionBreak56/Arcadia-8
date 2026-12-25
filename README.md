@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/arcadia8-icon.svg" alt="Arcadia 8" width="280">
+</p>
+
 # Arcadia 8
 
 An independent Android TV retro gaming app with NES, Game Boy Advance and Super Nintendo support. Android application ID: `com.arcadia8.tv`.
