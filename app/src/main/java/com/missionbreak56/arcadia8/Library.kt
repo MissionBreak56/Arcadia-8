@@ -42,17 +42,23 @@ object Library {
         val keep = HashSet<String>()
         for (f in files) {
             if (f.length() <= 16 || f.length() > MAX_ROM_BYTES) continue
-            val stamp = "${f.length()}:${f.lastModified()}"
             keep.add(f.absolutePath)
-            val cached = cache.getString(f.absolutePath, null)?.split('|')
-            if (cached != null && cached.size == 3 && cached[0] == stamp) {
-                out.add(f to (cached[1] to cached[2].toLong()))
+            val length = f.length()
+            val modified = f.lastModified()
+            val now = System.currentTimeMillis()
+            val cached = cache.getString(f.absolutePath, null)
+                ?.let { RomFingerprintCache.read(it, length, modified, now) }
+            if (cached != null) {
+                out.add(f to cached)
                 continue
             }
             try {
                 // Stream large ROMs through a small buffer instead of allocating up to 64 MB.
                 val (sha, crc) = fingerprint(f)
-                edit.putString(f.absolutePath, "$stamp|$sha|$crc")
+                edit.putString(
+                    f.absolutePath,
+                    RomFingerprintCache.encode(length, modified, sha, crc, now)
+                )
                 out.add(f to (sha to crc))
             } catch (e: Exception) {
                 Log.w(TAG, "cannot read $f", e)
