@@ -15,7 +15,9 @@ O projeto foi desenvolvido com foco em televisores e dispositivos Android de rec
 | Versão definida no código | `1.0.0` |
 | Código da versão | `6` |
 | Android mínimo | Android 8.0 (API 26) |
+| Android SDK de destino | API 28 |
 | Android SDK de compilação | API 34 |
+| Java / JVM de destino | 17 |
 | Arquiteturas nativas | `armeabi-v7a` e `arm64-v8a` |
 | Licença do projeto | GNU GPL v3.0 |
 
