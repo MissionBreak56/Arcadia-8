@@ -3,7 +3,7 @@ name: Publish Android pre-release
 on:
   push:
     tags:
-      - 'v1.*'
+      - 'v1.0.1'
 
 permissions:
   contents: write
@@ -23,12 +23,9 @@ jobs:
             const tag = context.ref.split('/').pop();
             const notesPath = `RELEASE_NOTES_${tag}.md`;
             if (!fs.existsSync(notesPath)) throw new Error(`Missing ${notesPath}`);
-            const { data: release } = await github.rest.repos.getReleaseByTag({
-              owner: context.repo.owner, repo: context.repo.repo, tag
-            });
             const { data } = await github.rest.repos.updateRelease({
               owner: context.repo.owner, repo: context.repo.repo,
-              release_id: release.id, name: `Arcadia 8 ${tag}`,
+              release_id: 497787186, name: `Arcadia 8 ${tag}`,
               body: fs.readFileSync(notesPath, 'utf8'),
               draft: false, prerelease: true
             });
