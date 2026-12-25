@@ -238,6 +238,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        pruneDisconnectedPads()
         if (!inputListenerRegistered) {
             inputManager.registerInputDeviceListener(inputDeviceListener, Handler(Looper.getMainLooper()))
             inputListenerRegistered = true
@@ -584,6 +585,25 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun portOf(event: KeyEvent) = portOf(event.device)
+
+    /**
+     * Input-device removal callbacks are not delivered while this Activity is paused.
+     * Reconcile stale IDs on resume so disconnected pads cannot reserve player slots.
+     */
+    private fun pruneDisconnectedPads() {
+        for (index in padPorts.size() - 1 downTo 0) {
+            val deviceId = padPorts.keyAt(index)
+            if (InputDevice.getDevice(deviceId) == null) {
+                val port = padPorts.valueAt(index)
+                releaseDeviceInputs(deviceId)
+                dpadX[port] = 0
+                dpadY[port] = 0
+                triggerHeld[port][0] = false
+                triggerHeld[port][1] = false
+                padPorts.removeAt(index)
+            }
+        }
+    }
 
     /**
      * Player slot for a device. Remotes and other non-joystick devices always play as player 1.
