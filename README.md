@@ -206,7 +206,7 @@ A tela de configuração reconhece botões físicos e direções de direcional o
 
 ### Mais de um controle
 
-O reprodutor mantém até quatro portas de entrada e associa gamepads à próxima porta disponível conforme são utilizados. Controles remotos e dispositivos que não sejam reconhecidos como joystick são direcionados à primeira porta.
+O reprodutor mantém até quatro portas de entrada e associa gamepads à próxima porta disponível conforme são utilizados. Gamepads adicionais, além das quatro portas, são ignorados para evitar que compartilhem os comandos da quarta porta. Controles remotos e dispositivos que não sejam reconhecidos como joystick são direcionados à primeira porta.
 
 O funcionamento de vários controles ao mesmo tempo depende do núcleo Libretro, do jogo e do hardware conectado. A compatibilidade de todos os modelos de controle ainda não foi validada.
 
@@ -242,7 +242,7 @@ Cada jogo possui três espaços independentes para estados de jogo, além do est
 
 O estado automático é salvo quando o aplicativo é pausado ou quando o usuário retorna à biblioteca. Na próxima abertura do jogo, o aplicativo tenta restaurar esse estado.
 
-Os salvamentos são identificados por jogo. A implementação atual utiliza gravação por arquivo temporário e renomeação para reduzir o risco de deixar um arquivo de estado parcialmente escrito.
+Os salvamentos são identificados por jogo e gravados com `AtomicFile`, que mantém um backup durante a substituição. A leitura usa o mecanismo de recuperação do `AtomicFile`, reconhece backups pendentes e aplica limites de tamanho para evitar carregar arquivos inesperadamente grandes. Isso reduz o risco de perder um salvamento após uma interrupção durante a gravação.
 
 ## Armazenamento de dados
 
