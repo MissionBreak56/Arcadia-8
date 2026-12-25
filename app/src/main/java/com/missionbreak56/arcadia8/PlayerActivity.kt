@@ -102,14 +102,9 @@ class PlayerActivity : ComponentActivity() {
                 selectHeld[port] = false
                 startHeld[port] = false
             }
+            // Keep the remaining devices on their existing ports. Reassigning a live pad
+            // would leave its currently held state attached to the old Libretro player slot.
             padPorts.delete(deviceId)
-            // Compact the remaining player slots after a controller disconnects.
-            val devices = (0 until padPorts.size()).map { padPorts.keyAt(it) to padPorts.valueAt(it) }
-                .sortedBy { it.second }
-            padPorts.clear()
-            devices.forEachIndexed { index, entry ->
-                padPorts.put(entry.first, index.coerceAtMost(PORTS - 1))
-            }
         }
     }
 
@@ -523,7 +518,11 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun press(deviceId: Int, port: Int, retroKey: Int, down: Boolean) {
-        val perDevice = deviceHeld.getOrPut(deviceId) { SparseIntArray() }
+        val perDevice = if (down) {
+            deviceHeld.getOrPut(deviceId) { SparseIntArray() }
+        } else {
+            deviceHeld[deviceId] ?: return
+        }
         val deviceCount = perDevice.get(retroKey)
         val portCounts = held[port]
         val portCount = portCounts.get(retroKey)
@@ -598,7 +597,8 @@ class PlayerActivity : ComponentActivity() {
         if (i >= 0) return padPorts.valueAt(i)
         // Never merge additional physical controllers into player 4: that would combine inputs.
         if (padPorts.size() >= PORTS) return -1
-        val port = padPorts.size()
+        val occupiedPorts = (0 until padPorts.size()).map { padPorts.valueAt(it) }.toSet()
+        val port = (0 until PORTS).firstOrNull { it !in occupiedPorts } ?: return -1
         padPorts.put(device.id, port)
         return port
     }
