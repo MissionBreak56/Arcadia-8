@@ -8,7 +8,7 @@
 
 O projeto foi desenvolvido com foco em televisores e dispositivos Android de recursos limitados. A interface funciona em orientação horizontal e exige suporte a OpenGL ES 2.0.
 
-Notas desta versão: [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md).
+Versão atual: **v1.0.2**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.2.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.2) para baixar o APK e conferir o SHA-256.
 
 | Informação | Valor |
 | --- | --- |
@@ -25,6 +25,7 @@ Notas desta versão: [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md).
 
 ## Índice
 
+- [Versões e downloads](#versões-e-downloads)
 - [Recursos](#recursos)
 - [Sistemas e formatos compatíveis](#sistemas-e-formatos-compatíveis)
 - [Biblioteca de jogos](#biblioteca-de-jogos)
@@ -39,6 +40,16 @@ Notas desta versão: [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md).
 - [Assinatura e verificação do APK](#assinatura-e-verificação-do-apk)
 - [Testes registrados](#testes-registrados)
 - [Projeto original, créditos e licenças](#projeto-original-créditos-e-licenças)
+
+## Versões e downloads
+
+A versão publicada mais recente deste repositório é **Arcadia 8 v1.0.2** (`versionCode 8`). Os arquivos oficiais desta versão estão na [página de releases](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.2):
+
+- [APK Android (debug)](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.2/Arcadia.8-debug.apk)
+- [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.2/SHA256SUMS.txt)
+- [Notas completas da v1.0.2](RELEASE_NOTES_v1.0.2.md)
+
+O GitHub Actions prepara os núcleos nativos, compila o APK, executa os testes unitários e o Android Lint e publica os arquivos quando uma tag `v*` é enviada ao repositório. O APK anexado à release é uma compilação **debug**, assinada com uma chave temporária do CI; não é uma versão de distribuição assinada com uma chave permanente. Antes de substituir uma instalação existente, confira a assinatura e faça backup dos salvamentos. Uma assinatura incompatível pode exigir a desinstalação do aplicativo e apagar seus dados privados.
 
 ## Recursos
 
@@ -440,7 +451,7 @@ Foram verificadas:
 - Menu do jogador, tela de conquistas, explorador de ROMs e perfis de controles.
 - Salvamentos e retomada/reconexão verificados; controles Bluetooth e USB confirmados pelo usuário.
 
-Ainda precisam de validação manual adicional a reprodução de jogos NES e a remapeação física de controles em diferentes modelos de gamepad.
+A validação do aviso OSD após um desbloqueio legítimo ainda está pendente. Os testes registrados não representam garantia de compatibilidade com todos os modelos de gamepad, televisores ou jogos.
 
 Esses registros descrevem os testes realizados no dispositivo indicado; não representam garantia de compatibilidade com todos os televisores, controles ou ROMs.
 
