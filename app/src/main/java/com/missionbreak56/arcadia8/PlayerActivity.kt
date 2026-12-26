@@ -107,6 +107,18 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private val hideOsd = Runnable { osd.animate().alpha(0f).setDuration(300).start() }
+    private var lastAchievementEvent = ""
+    private val achievementPoll = object : Runnable {
+        override fun run() {
+            if (isFinishing || !::osd.isInitialized) return
+            val event = runCatching { LibretroDroid.raGetStatus().split('\n').getOrNull(6).orEmpty() }.getOrDefault("")
+            if (event.startsWith("Conquista desbloqueada:") && event != lastAchievementEvent) {
+                lastAchievementEvent = event
+                showOsd(event)
+            }
+            if (ready) osd.postDelayed(this, 900)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -157,6 +169,12 @@ class PlayerActivity : ComponentActivity() {
             preferLowLatencyAudio = false
             rumbleEventsEnabled = false
         }
+        // PlayerActivity runs in :player, so restore the encrypted RA session in this process before the core loads.
+        RetroAchievementsStore.load(this)?.let { session ->
+            runCatching { LibretroDroid.raLogin(session.username, session.token, true) }
+                .onFailure { Log.w(TAG, "RetroAchievements session could not be restored", it) }
+        }
+
         retroView = GLRetroView(this, data).apply {
             isFocusable = false
             isFocusableInTouchMode = false
@@ -178,6 +196,7 @@ class PlayerActivity : ComponentActivity() {
         slotOne.setOnClickListener { selectedSlot = 1; updateMenuLabels() }
         slotTwo.setOnClickListener { selectedSlot = 2; updateMenuLabels() }
         slotThree.setOnClickListener { selectedSlot = 3; updateMenuLabels() }
+        findViewById<View>(R.id.menuAchievements).setOnClickListener { showAchievements() }
         findViewById<View>(R.id.menuReset).setOnClickListener {
             runCatching { retroView.reset(false) }
             closeMenu()
@@ -203,6 +222,8 @@ class PlayerActivity : ComponentActivity() {
     private fun shaderConfig(): ShaderConfig = if (smooth) ShaderConfig.Default else ShaderConfig.Sharp
 
     private fun onFirstFrame() {
+        osd.removeCallbacks(achievementPoll)
+        osd.post(achievementPoll)
         if (failed) return
         var resumed = false
         val auto = Paths.readAtomic(Paths.autoState(this, key))
@@ -266,6 +287,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        osd.removeCallbacks(achievementPoll)
         super.onDestroy()
         // Start every game from a fresh native state: LibretroDroid and the core are process wide singletons.
         if (isFinishing) Process.killProcess(Process.myPid())
@@ -372,6 +394,16 @@ class PlayerActivity : ComponentActivity() {
         resumeEngine()
     }
 
+
+    private fun showAchievements() {
+        val content = runCatching { LibretroDroid.raGetAchievements() }.getOrDefault("")
+        val message = if (content.isBlank()) "Nenhum conjunto de conquistas foi carregado para esta ROM. Confirme se o jogo foi identificado e se a conta está conectada." else content
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Conquistas RetroAchievements")
+            .setMessage(message)
+            .setPositiveButton("Fechar", null)
+            .show()
+    }
     private fun updateMenuLabels() {
         menuAspect.setText(if (pixelPerfect) R.string.menu_aspect_pp else R.string.menu_aspect_43)
         menuFilter.setText(if (smooth) R.string.menu_filter_smooth else R.string.menu_filter_sharp)

@@ -184,7 +184,7 @@ class TileAdapter(
     }
 
     companion object {
-        const val FOCUS_SCALE = 1.07f
+        const val FOCUS_SCALE = 1.04f
         private const val PAYLOAD_STATE = "state"
     }
 }

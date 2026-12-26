@@ -6,7 +6,6 @@
     <string name="shelf_favourites">Favoritos</string>
     <string name="action_play">Jogar</string>
     <string name="action_continue">Continuar</string>
-    <string name="action_retry">Tentar novamente</string>
     <string name="action_favourite">Favoritar</string>
     <string name="action_unfavourite">Remover dos favoritos</string>
     <string name="kicker_local">%1$s · Seus arquivos</string>
@@ -87,4 +86,20 @@
     <string name="controller_action_left">Direcional para esquerda</string>
     <string name="controller_action_right">Direcional para direita</string>
     <string name="action_back_to_library">Voltar à biblioteca</string>
+    <string name="ra_token_saved_hint">Token salvo com segurança</string>
+    <string name="ra_reconnect">Reconectar conta</string>
+    <string name="ra_start_error">Não foi possível iniciar o RetroAchievements: %1$s</string>
+    <string name="ra_enter_credentials">Informe usuário e senha.</string>
+    <string name="ra_connecting">Conectando…</string>
+    <string name="ra_login_start_error">Falha ao iniciar login: %1$s</string>
+    <string name="ra_waiting_auth">Aguardando autenticação…</string>
+    <string name="ra_password_hint">Senha da conta</string>
+    <string name="ra_login">Entrar no RetroAchievements</string>
+    <string name="ra_no_account">Nenhuma conta conectada</string>
+    <string name="ra_disconnected">Desconectado</string>
+    <string name="ra_token_protected_hint">Token protegido no dispositivo</string>
+    <string name="ra_connected">Conta conectada</string>
+    <string name="ra_account_name">Conta: %1$s</string>
+    <string name="retro_achievements">RetroAchievements</string>
+    <string name="menu_achievements">Conquistas</string>
 </resources>

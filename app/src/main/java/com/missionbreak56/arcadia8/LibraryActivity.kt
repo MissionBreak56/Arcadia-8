@@ -102,6 +102,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         findViewById<View>(R.id.addRoms).setOnClickListener { startActivity(Intent(this, RomExplorerActivity::class.java)) }
         findViewById<View>(R.id.controllerSettings).setOnClickListener { startActivity(Intent(this, ControllerSettingsActivity::class.java)) }
         findViewById<View>(R.id.scrapeMetadata).setOnClickListener { scanMetadata(force = true, showToast = true) }
+        findViewById<View>(R.id.retroAchievements).setOnClickListener { startActivity(Intent(this, RetroAchievementsActivity::class.java)) }
 
         root = findViewById(R.id.root)
         ambient = findViewById(R.id.ambient)
@@ -495,10 +496,19 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         }
         heroMeta.text = listOf(game.author, game.year, game.genre, players).filter { it.isNotEmpty() }.joinToString("  ·  ")
         heroMeta.visibility = if (heroMeta.text.isEmpty()) View.GONE else View.VISIBLE
-        heroDescription.text = game.description.ifBlank {
-            getString(R.string.local_description, game.romFile?.absolutePath ?: "")
+        val description = game.description.ifBlank {
+            getString(R.string.local_description, game.romFile?.name ?: "")
         }
-        heroDescription.maxLines = if (game.description.isNotBlank()) 2 else 3
+        // Keep the hero readable: show a compact, complete-looking summary instead of
+        // letting long scraped descriptions collide visually with the shelves.
+        val sentenceBreak = Regex("(?<=[.!?])\\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])").find(description)
+        val sentenceEnd = sentenceBreak?.range?.first?.minus(1) ?: -1
+        heroDescription.text = when {
+            sentenceEnd in 0..280 -> description.substring(0, sentenceEnd + 1)
+            description.length > 280 -> description.take(220).substringBeforeLast(' ') + "…"
+            else -> description
+        }
+        heroDescription.maxLines = 4
         updateHeroState(game)
         bindHeroArt(game)
     }
@@ -528,7 +538,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         // Keep the hero clear of the shelves: one description line less while a status shows.
         val hasStatus = heroStatus.text.isNotEmpty()
         heroStatus.visibility = if (hasStatus) View.VISIBLE else View.GONE
-        heroDescription.maxLines = if (hasStatus) 2 else 3
+        heroDescription.maxLines = if (hasStatus) 2 else 4
     }
 
     private fun hideHero() {

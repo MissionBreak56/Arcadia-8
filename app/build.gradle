@@ -22,14 +22,15 @@ def releaseSigning = { ->
 android {
     namespace 'com.missionbreak56.arcadia8'
     compileSdk 34
+    ndkVersion '27.2.12479018'
 
     defaultConfig {
         applicationId 'com.arcadia8.tv'
         minSdk 26
         // 28 keeps plain /sdcard access (legacy storage) for user ROMs in /sdcard/Roms/NES.
         targetSdk 28
-        versionCode 7
-        versionName '1.0.1'
+        versionCode 8
+        versionName '1.0.2'
         ndk {
             // The target TV is 32-bit only; arm64 is kept for newer boxes.
             abiFilters 'armeabi-v7a', 'arm64-v8a'
@@ -120,7 +121,7 @@ tasks.register('checkReleaseSigning') {
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'checkReleaseSigning' }
 
 dependencies {
-    implementation 'com.github.Swordfish90:LibretroDroid:0.14.0'
+    implementation project(':libretrodroid')
     implementation 'androidx.activity:activity-ktx:1.8.2'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.6.2'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'

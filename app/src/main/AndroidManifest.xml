@@ -43,6 +43,12 @@
             tools:ignore="DiscouragedApi" />
 
         <activity
+            android:name=".RetroAchievementsActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            tools:ignore="DiscouragedApi" />
+
+        <activity
             android:name=".ControllerSettingsActivity"
             android:exported="false"
             android:screenOrientation="landscape"

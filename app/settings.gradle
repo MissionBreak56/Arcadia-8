@@ -1,4 +1,8 @@
 pluginManagement {
+    plugins {
+        id 'com.android.library' version '8.5.2'
+        id 'org.jetbrains.kotlin.android' version '2.0.21'
+    }
     repositories {
         google()
         mavenCentral()
@@ -16,4 +20,7 @@ dependencyResolutionManagement {
         }
     }
 }
+include ':app', ':libretrodroid'
+project(':libretrodroid').projectDir = file('../third_party/LibretroDroid/libretrodroid')
+
 rootProject.name = 'Arcadia 8'

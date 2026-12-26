@@ -43,3 +43,19 @@ app/src/main/assets/roms/
 /IMPLEMENTATION_STATUS.md
 /Arcadia8-ui-controls-duplicate-backup/
 /*.xml
+# Vendored LibretroDroid build outputs
+third_party/LibretroDroid/libretrodroid/build/
+third_party/LibretroDroid/libretrodroid/.cxx/
+third_party/LibretroDroid/.gradle/
+third_party/LibretroDroid/**/build/
+third_party/LibretroDroid/**/.cxx/
+
+third_party/LibretroDroid/app/
+
+third_party/LibretroDroid/libretrodroid/src/main/cpp/oboe/apps/
+third_party/LibretroDroid/libretrodroid/src/main/cpp/oboe/samples/
+third_party/LibretroDroid/libretrodroid/src/main/cpp/oboe/docs/
+third_party/LibretroDroid/libretrodroid/src/main/cpp/oboe/tests/
+third_party/LibretroDroid/libretrodroid/src/main/cpp/oboe/.github/
+third_party/LibretroDroid/libretrodroid/src/main/cpp/libretro/libretro-common/samples/
+third_party/LibretroDroid/libretrodroid/src/main/cpp/libretro/libretro-common/test/

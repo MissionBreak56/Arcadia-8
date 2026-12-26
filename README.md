@@ -14,8 +14,8 @@ Notas desta versão: [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md).
 | --- | --- |
 | Nome do aplicativo | Arcadia 8 |
 | Identificador Android | `com.arcadia8.tv` |
-| Versão definida no código | `1.0.1` |
-| Código da versão | `7` |
+| Versão definida no código | `1.0.2` |
+| Código da versão | `8` |
 | Android mínimo | Android 8.0 (API 26) |
 | Android SDK de destino | API 28 |
 | Android SDK de compilação | API 34 |
@@ -54,6 +54,13 @@ Notas desta versão: [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md).
 - Três espaços de salvamento manual por jogo, salvamento automático e dados de bateria (SRAM).
 - Opções de proporção de imagem para NES e filtros de imagem nítido ou suave.
 - Núcleos nativos para dispositivos Android de 32 e 64 bits.
+- Integração com RetroAchievements para NES, GBA e SNES, com login, identificação de ROMs, progresso e lista de conquistas.
+- Token de sessão protegido com AES-GCM e Android Keystore; a senha não é armazenada.
+- Modo Casual; o modo Hardcore permanece desativado para preservar a compatibilidade com savestates e retomada de jogos.
+
+### RetroAchievements
+
+A integração utiliza `rcheevos` v12.5.0 e o cliente oficial `rc_client`, ligado ao mapa de memória e ao ciclo de emulação dos três sistemas. O usuário pode conectar a conta, consultar conjuntos e progresso e abrir a lista de conquistas pelo menu durante a partida. O token de sessão é cifrado com AES-GCM usando o Android Keystore; a senha não é persistida. O modo Hardcore fica desativado. O aviso OSD está implementado, mas o desbloqueio real e a notificação ponta a ponta ainda não foram validados nesta versão. Consulte [RETROACHIEVEMENTS_IMPLEMENTATION.md](RETROACHIEVEMENTS_IMPLEMENTATION.md) para detalhes.
 
 ## Sistemas e formatos compatíveis
 
@@ -281,7 +288,7 @@ O aplicativo declara suporte opcional aos recursos Android TV, tela sensível ao
 - Autor, ano, gênero e número de jogadores não são preenchidos de forma garantida pelo serviço atual de metadados.
 - O limite de leitura e importação de ROMs é de 64 MiB por arquivo.
 - A navegação direta por pastas compartilhadas utiliza o modelo de armazenamento legado do Android; o comportamento pode variar entre fabricantes e versões do sistema.
-- A remapeação de controles físicos e a reprodução de NES ainda precisam de validação manual adicional em hardware real.
+- O evento de desbloqueio real e a notificação OSD de uma conquista ainda precisam de validação ponta a ponta.
 - O número efetivo de jogadores simultâneos depende do jogo, do núcleo e dos controles conectados.
 
 ## Arquitetura do projeto
@@ -302,6 +309,8 @@ O aplicativo é organizado em componentes Kotlin, layouts e recursos Android.
 | `Covers.kt` | Download, decodificação e cache de capas. |
 | `Paths.kt` | Diretórios de ROMs, capas, SRAM e estados de jogo. |
 | `Prefs.kt` | Favoritos, jogos recentes e preferências da biblioteca. |
+| `RetroAchievementsActivity.kt` | Login, estado da conta e gerenciamento da sessão RetroAchievements. |
+| `RetroAchievementsStore.kt` | Persistência criptografada do token de sessão via Android Keystore. |
 | `Game.kt` | Modelo de dados dos jogos. |
 | `GlassView.kt` e `CoverDrawable.kt` | Elementos visuais da seleção e capas geradas. |
 
@@ -315,6 +324,7 @@ O aplicativo é organizado em componentes Kotlin, layouts e recursos Android.
 - FCEUmm, mGBA e Snes9x.
 - AndroidX Activity, Lifecycle e RecyclerView.
 - Kotlin Coroutines.
+- `rcheevos` v12.5.0 e LibretroDroid 0.14.0 integrado localmente.
 - OpenGL ES 2.0.
 
 As versões e dependências acima correspondem à configuração atual dos arquivos Gradle do repositório e podem mudar em atualizações futuras.
@@ -419,16 +429,16 @@ Os APKs de depuração utilizam a chave de depuração do usuário da máquina d
 
 ## Testes registrados
 
-O projeto registra validação em uma Android TV da classe **TCL 43S615**, com Android 11 e ARM de 32 bits, usando ADB sem fio.
+A validação foi realizada no Samsung Galaxy A01 (Android 12) e na Android TV **TCL 43S615** (Android 11, ARM de 32 bits), usando ADB USB ou sem fio.
 
 Foram verificadas:
 
-- Instalação e abertura da biblioteca.
-- Inicialização e renderização de jogos GBA e SNES.
-- Criação e carregamento dos três slots de salvamento de GBA.
-- Navegação da biblioteca.
-- Explorador de arquivos.
-- Abertura da tela de configuração dos controles.
+- Instalação, abertura e navegação da biblioteca, incluindo os ajustes de espaçamento, prateleiras e área de destaque.
+- Inicialização de jogos NES, GBA e SNES em hardware de teste.
+- RetroAchievements: login, persistência da sessão, identificação de ROMs e carregamento de conjuntos; no A01 foram carregadas 44 conquistas de Metroid Fusion e 174 de Super Mario World.
+- Lista de conquistas e progresso aberta na TCL 43S615.
+- Menu do jogador, tela de conquistas, explorador de ROMs e perfis de controles.
+- Salvamentos e retomada/reconexão verificados; controles Bluetooth e USB confirmados pelo usuário.
 
 Ainda precisam de validação manual adicional a reprodução de jogos NES e a remapeação física de controles em diferentes modelos de gamepad.
 
