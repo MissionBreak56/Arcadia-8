@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build, validate and publish APK
+    name: Build, verify and publish signed APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout tagged source
@@ -24,14 +24,15 @@ jobs:
 
       - name: Add Android SDK tools to PATH
         run: echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-
       - name: Accept Android SDK licenses
         run: |
           set +o pipefail
           yes | sdkmanager --licenses
 
       - name: Install Android SDK components
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+        run: |
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -42,26 +43,66 @@ jobs:
         working-directory: app
         run: bash cores/fetch-cores.sh
 
-      - name: Create temporary Android debug keystore
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ARCADIA8_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ARCADIA8_RELEASE_STORE_PASSWORD }}
         run: |
-          mkdir -p "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android CI Debug,O=Arcadia 8,C=BR" -keyalg RSA -keysize 2048 -validity 10000
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ]; then
+            echo "Release signing secrets are missing." >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/arcadia8-release.p12"
+          printf '%s' "$STORE_PASSWORD" > "$RUNNER_TEMP/arcadia8-store-password"
+          echo "RETRO_RELEASE_STORE_FILE=$RUNNER_TEMP/arcadia8-release.p12" >> "$GITHUB_ENV"
+          echo "RETRO_RELEASE_STORE_PASSWORD_FILE=$RUNNER_TEMP/arcadia8-store-password" >> "$GITHUB_ENV"
+          echo "RETRO_RELEASE_KEY_ALIAS=arcadia8-release" >> "$GITHUB_ENV"
 
-      - name: Build, test and lint
+      - name: Build and test release
         working-directory: app
-        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+        run: ./gradlew --no-daemon assembleRelease testReleaseUnitTest lintRelease
 
-      - name: Generate APK checksum
-        run: sha256sum app/build/outputs/apk/debug/*.apk > app/build/outputs/apk/debug/SHA256SUMS.txt
+      - name: Verify release signature and generate checksum
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "Expected exactly one release APK." >&2
+            exit 1
+          fi
+          apksigner verify --verbose --print-certs "${apks[0]}" | grep -F \
+            "Signer #1 certificate SHA-256 digest: 8945f736dc016de9d4a1e360f76748dfac0b1a381bc7c42b1ab8f6ad46429ecb"
+          cd app/build/outputs/apk/release
+          sha256sum *.apk > SHA256SUMS.txt
+
+      - name: Prepare release notes
+        id: notes
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          notes="RELEASE_NOTES_$TAG_NAME.md"
+          if [ ! -f "$notes" ]; then
+            notes="$RUNNER_TEMP/arcadia8-release-notes.md"
+            printf 'Arcadia 8 %s\n' "$TAG_NAME" > "$notes"
+          fi
+          echo "path=$notes" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           name: Arcadia 8 ${{ github.ref_name }}
-          body_path: RELEASE_NOTES_${{ github.ref_name }}.md
+          body_path: ${{ steps.notes.outputs.path }}
           files: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/debug/SHA256SUMS.txt
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/release/SHA256SUMS.txt
+          fail_on_unmatched_files: true
           draft: false
           prerelease: false
           make_latest: true
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/arcadia8-release.p12" "$RUNNER_TEMP/arcadia8-store-password"
