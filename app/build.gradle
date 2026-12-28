@@ -29,8 +29,8 @@ android {
         minSdk 26
         // 28 keeps plain /sdcard access (legacy storage) for user ROMs in /sdcard/Roms/NES.
         targetSdk 28
-        versionCode 9
-        versionName '1.0.3'
+        versionCode 10
+        versionName '1.0.4'
         ndk {
             // The target TV is 32-bit only; arm64 is kept for newer boxes.
             abiFilters 'armeabi-v7a', 'arm64-v8a'

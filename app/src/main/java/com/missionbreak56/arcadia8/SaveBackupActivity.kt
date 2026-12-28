@@ -1,6 +1,8 @@
 package com.missionbreak56.arcadia8
 
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
@@ -25,7 +27,11 @@ class SaveBackupActivity : ComponentActivity() {
         if (uri != null) perform("Criando backup…") { SaveBackup.export(applicationContext, uri) }
     }
     private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) AlertDialog.Builder(this)
+        if (uri != null) confirmRestore(uri)
+    }
+
+    private fun confirmRestore(uri: Uri) {
+        AlertDialog.Builder(this)
             .setTitle("Restaurar saves?")
             .setMessage("Os saves correspondentes neste aparelho serão substituídos pelos do backup.")
             .setNegativeButton("Cancelar", null)
@@ -45,14 +51,25 @@ class SaveBackupActivity : ComponentActivity() {
             text = "Exportar backup"
             AppUi.button(this)
             setOnClickListener {
-                val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                createBackup.launch("Arcadia8-saves-$date.zip")
+                if (TvBackupFiles.hasDocumentPicker(this@SaveBackupActivity, Intent.ACTION_CREATE_DOCUMENT)) {
+                    val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                    createBackup.launch("Arcadia8-saves-$date.zip")
+                } else {
+                    val date = SimpleDateFormat("yyyy-MM-dd-HHmmss-SSS", Locale.US).format(Date())
+                    perform("Criando backup…", local = true) {
+                        TvBackupFiles.export(applicationContext, "Arcadia8-saves-$date.zip")
+                    }
+                }
             }
         }
         restoreButton = Button(this).apply {
             text = "Restaurar backup"
             AppUi.button(this)
-            setOnClickListener { openBackup.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
+            setOnClickListener {
+                if (TvBackupFiles.hasDocumentPicker(this@SaveBackupActivity, Intent.ACTION_OPEN_DOCUMENT)) {
+                    openBackup.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                } else showLocalBackups()
+            }
         }
         layout.addView(exportButton)
         layout.addView(restoreButton, LinearLayout.LayoutParams(-1, -2).apply { topMargin = AppUi.dp(this@SaveBackupActivity, 8) })
@@ -70,7 +87,24 @@ class SaveBackupActivity : ComponentActivity() {
         exportButton.requestFocus()
     }
 
-    private fun perform(message: String, restoring: Boolean = false, operation: () -> Int) {
+    private fun showLocalBackups() {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { TvBackupFiles.list(applicationContext) } }
+            result.onFailure { status.text = "Não foi possível acessar a pasta de backups." }
+            result.onSuccess { backups ->
+                if (backups.isEmpty()) {
+                    status.text = "Nenhum backup encontrado na pasta Arcadia8 de Downloads."
+                } else {
+                    AlertDialog.Builder(this@SaveBackupActivity)
+                        .setTitle("Escolher backup")
+                        .setItems(backups.map { it.name }.toTypedArray()) { _, index -> confirmRestore(backups[index].uri) }
+                        .setNegativeButton("Cancelar", null).show()
+                }
+            }
+        }
+    }
+
+    private fun perform(message: String, restoring: Boolean = false, local: Boolean = false, operation: () -> Int) {
         busy = true
         exportButton.isEnabled = false
         restoreButton.isEnabled = false
@@ -78,7 +112,13 @@ class SaveBackupActivity : ComponentActivity() {
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { operation() } }
             status.text = result.fold(
-                onSuccess = { count -> if (restoring) "Restauração concluída · $count arquivos." else "Backup concluído · $count arquivos." },
+                onSuccess = { count ->
+                    when {
+                        restoring -> "Restauração concluída · $count arquivos."
+                        local -> "Backup concluído · $count arquivos. Pasta Arcadia8 em Downloads (ou na pasta do app em versões antigas)."
+                        else -> "Backup concluído · $count arquivos."
+                    }
+                },
                 onFailure = { "Não foi possível concluir. Verifique o arquivo e o espaço disponível." }
             )
             busy = false

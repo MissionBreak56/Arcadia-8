@@ -8,14 +8,14 @@
 
 O projeto foi desenvolvido com foco em televisores e dispositivos Android de recursos limitados. A interface funciona em orientação horizontal e exige suporte a OpenGL ES 2.0.
 
-Versão atual: **v1.0.3**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.3.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.3) para baixar o APK e conferir o SHA-256.
+Versão atual: **v1.0.4**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.4.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.4) para baixar o APK e conferir o SHA-256.
 
 | Informação | Valor |
 | --- | --- |
 | Nome do aplicativo | Arcadia 8 |
 | Identificador Android | `com.arcadia8.tv` |
-| Versão definida no código | `1.0.3` |
-| Código da versão | `9` |
+| Versão definida no código | `1.0.4` |
+| Código da versão | `10` |
 | Android mínimo | Android 8.0 (API 26) |
 | Android SDK de destino | API 28 |
 | Android SDK de compilação | API 34 |
@@ -43,11 +43,11 @@ Versão atual: **v1.0.3**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.3.m
 
 ## Versões e downloads
 
-A versão publicada mais recente deste repositório é **Arcadia 8 v1.0.3** (`versionCode 9`). Os arquivos oficiais desta versão estão na [página de releases](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.3):
+A versão publicada mais recente deste repositório é **Arcadia 8 v1.0.4** (`versionCode 10`). Os arquivos oficiais desta versão estão na [página de releases](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.4):
 
-- [APK Android Release](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.3/Arcadia.8-release.apk)
-- [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.3/SHA256SUMS.txt)
-- [Notas completas da v1.0.3](RELEASE_NOTES_v1.0.3.md)
+- [APK Android Release](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.4/Arcadia.8-release.apk)
+- [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.4/SHA256SUMS.txt)
+- [Notas completas da v1.0.4](RELEASE_NOTES_v1.0.4.md)
 
 O GitHub Actions prepara os núcleos nativos, compila o APK Release, executa os testes e o Android Lint e verifica o certificado antes de publicar uma tag `v*`. A assinatura utiliza a chave permanente configurada nos Secrets do repositório. Instalações antigas assinadas com a chave debug podem exigir desinstalação para trocar de assinatura. Exporte os saves antes de desinstalar e restaure-os depois.
 
