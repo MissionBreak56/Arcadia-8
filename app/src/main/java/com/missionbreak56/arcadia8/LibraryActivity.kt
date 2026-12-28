@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -219,7 +220,13 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
             val prev = old[g.id]
             if (prev == null) g else prev.also {
                 it.romFile = g.romFile ?: it.romFile.takeIf { f -> f?.isFile == true }
-                MetadataScraper.applyCached(this, it)
+                it.title = g.title
+                it.description = g.description
+                it.author = g.author
+                it.year = g.year
+                it.genre = g.genre
+                it.players = g.players
+                it.coverUrl = g.coverUrl
             }
         }
         loaded = true
@@ -470,6 +477,74 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         refreshShelves()
     }
 
+    override fun onTileMenu(game: Game) {
+        val favourite = isFavourite(game)
+        val dialog = android.app.Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val panel = AppUi.page(this, 18, 14).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xff1c1e30.toInt(), 0xff10121c.toInt())
+            ).apply {
+                cornerRadius = AppUi.dp(this@LibraryActivity, 22).toFloat()
+                setStroke(AppUi.dp(this@LibraryActivity, 1), 0xff465267.toInt())
+            }
+        }
+        panel.addView(AppUi.text(this, game.title, 22))
+        panel.addView(AppUi.text(this, game.system.displayName, 15, AppUi.MUTED))
+        val options = arrayOf("Jogar", if (favourite) "Remover dos favoritos" else "Adicionar aos favoritos",
+            "Editar jogo", "Informações do jogo", "Cancelar")
+        options.forEachIndexed { index, label ->
+            val button = android.widget.Button(this).apply {
+                text = label
+                gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+                AppUi.button(this)
+                minHeight = AppUi.dp(this@LibraryActivity, 40)
+                setOnClickListener {
+                    dialog.dismiss()
+                    when (index) {
+                    0 -> onTileActivated(game)
+                    1 -> onTileFavourite(game)
+                    2 -> startActivity(GameEditorActivity.intent(this@LibraryActivity, game))
+                    3 -> android.app.AlertDialog.Builder(this@LibraryActivity).setTitle(game.title)
+                        .setMessage(listOf(game.system.displayName, game.year, game.author, game.genre, game.description)
+                            .filter { it.isNotBlank() }.joinToString("\n\n"))
+                        .setPositiveButton("Fechar", null).show().also { AppUi.remote(it) }
+                    }
+                }
+            }
+            panel.addView(button, LinearLayout.LayoutParams(-1, AppUi.dp(this@LibraryActivity, 42)).apply {
+                topMargin = AppUi.dp(this@LibraryActivity, 4)
+            })
+        }
+        val scroll = android.widget.ScrollView(this).apply {
+            background = panel.background
+            panel.background = null
+            clipToOutline = true
+            addView(panel)
+        }
+        dialog.setContentView(scroll)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.setOnKeyListener { _, code, event ->
+            when (code) {
+                KeyEvent.KEYCODE_BUTTON_A -> {
+                    dialog.dispatchKeyEvent(KeyEvent(event.action, KeyEvent.KEYCODE_DPAD_CENTER))
+                    true
+                }
+                KeyEvent.KEYCODE_BUTTON_B -> {
+                    if (event.action == KeyEvent.ACTION_UP) dialog.dismiss()
+                    true
+                }
+                else -> false
+            }
+        }
+        dialog.show()
+        val width = minOf(AppUi.dp(this, 420), resources.displayMetrics.widthPixels - AppUi.dp(this, 32))
+        val height = minOf(AppUi.dp(this, 320), resources.displayMetrics.heightPixels - AppUi.dp(this, 24))
+        dialog.window?.setLayout(width, height)
+        panel.getChildAt(2)?.requestFocus()
+    }
+
     private fun refreshGameState(game: Game) {
         for (shelf in shelves) shelf.adapter.refreshState(game)
         if (game === focusedGame) updateHeroState(game)
@@ -545,7 +620,8 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         hintPrimary.text = getString(
             if (game.installed && Paths.autoState(this, game.key).isFile) R.string.action_continue else R.string.action_play
         )
-        hintFavourite.setText(if (isFavourite(game)) R.string.action_unfavourite else R.string.action_favourite)
+        hintFavourite.text = getString(if (isFavourite(game)) R.string.action_unfavourite else R.string.action_favourite) +
+            "  ·  X/Menu Opções"
         heroStatus.setTextColor(0xFFFF8A80.toInt())
         heroStatus.text = game.error ?: ""
         // Keep the hero clear of the shelves: one description line less while a status shows.

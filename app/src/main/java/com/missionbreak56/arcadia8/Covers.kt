@@ -41,7 +41,7 @@ class Covers(context: Context) {
 
     /** Calls back with the decoded bitmap, or null when no usable cover exists. */
     fun load(game: Game, w: Int, h: Int, callback: (Bitmap?) -> Unit) {
-        if (!game.coverUrl.startsWith("https://")) {
+        if (!game.coverUrl.startsWith("https://") && !game.coverUrl.startsWith("custom:")) {
             callback(null)
             return
         }
@@ -76,6 +76,9 @@ class Covers(context: Context) {
         game.key + "@" + w + "x" + h + ":" + game.coverUrl.hashCode()
 
     private fun fetchAndDecode(game: Game, w: Int, h: Int): Bitmap? {
+        if (game.coverUrl.startsWith("custom:")) {
+            return decodeFile(GameEdits.imageFile(app, game.key), w, h)
+        }
         val dir = Paths.covers(app)
         if (!dir.exists() && !dir.mkdirs()) return null
         val file = File(dir, game.key + ".img")
@@ -96,11 +99,19 @@ class Covers(context: Context) {
             }
         }
 
+        return decodeFile(file, w, h).also { bitmap ->
+            // A corrupt remote cache must be removed so the next request can download it again.
+            if (bitmap == null) {
+                file.delete()
+                marker.delete()
+            }
+        }
+    }
+
+    private fun decodeFile(file: File, w: Int, h: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            file.delete()
-            marker.delete()
             return null
         }
         var sample = 1

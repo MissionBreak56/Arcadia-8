@@ -8,14 +8,14 @@
 
 O projeto foi desenvolvido com foco em televisores e dispositivos Android de recursos limitados. A interface funciona em orientação horizontal e exige suporte a OpenGL ES 2.0.
 
-Versão atual: **v1.0.4**. Consulte as [notas da versão](RELEASE_NOTES.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.4) para baixar o APK e conferir o SHA-256.
+Versão atual: **v1.0.5**. Consulte as [notas da versão](RELEASE_NOTES.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.5) para baixar o APK e conferir o SHA-256.
 
 | Informação | Valor |
 | --- | --- |
 | Nome do aplicativo | Arcadia 8 |
 | Identificador Android | `com.arcadia8.tv` |
-| Versão definida no código | `1.0.4` |
-| Código da versão | `10` |
+| Versão definida no código | `1.0.5` |
+| Código da versão | `11` |
 | Android mínimo | Android 8.0 (API 26) |
 | Android SDK de destino | API 28 |
 | Android SDK de compilação | API 34 |
@@ -43,10 +43,10 @@ Versão atual: **v1.0.4**. Consulte as [notas da versão](RELEASE_NOTES.md) ou a
 
 ## Versões e downloads
 
-A versão publicada mais recente deste repositório é **Arcadia 8 v1.0.4** (`versionCode 10`). Os arquivos oficiais desta versão estão na [página de releases](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.4):
+A versão mais recente deste repositório é **Arcadia 8 v1.0.5** (`versionCode 11`). Os arquivos oficiais desta versão estão na [página de releases](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.5):
 
-- [APK Android Release](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.4/Arcadia.8-release.apk)
-- [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.4/SHA256SUMS.txt)
+- [APK Android Release](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.5/Arcadia.8-release.apk)
+- [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.5/SHA256SUMS.txt)
 - [Histórico completo de versões](RELEASE_NOTES.md)
 
 O GitHub Actions prepara os núcleos nativos, compila o APK Release, executa os testes e o Android Lint e verifica o certificado antes de publicar uma tag `v*`. A assinatura utiliza a chave permanente configurada nos Secrets do repositório. Instalações antigas assinadas com a chave debug podem exigir desinstalação para trocar de assinatura. Exporte os saves antes de desinstalar e restaure-os depois.
@@ -88,6 +88,14 @@ Os arquivos dos núcleos não são mantidos no repositório. O script `app/cores
 ## Configurações
 
 A biblioteca oferece acesso a **Adicionar jogos** e **Configurações**. A tela de configurações reúne controles, backup de saves, busca de capas e dados e a conta RetroAchievements. Use Voltar para retornar à biblioteca.
+
+### Editar informações de um jogo
+
+Na biblioteca, selecione um jogo e pressione **Menu** ou **X** no gamepad. Também é possível manter a confirmação pressionada no controle remoto. Escolha **Editar jogo** para alterar nome, ano, desenvolvedora, gênero e sinopse. Em **Alterar capa → Pesquisar capas**, consulte ROM hacks, Libretro ou Wikipedia e selecione uma miniatura. Também é possível usar uma imagem local ou um endereço HTTPS.
+
+Os catálogos públicos não exigem chave de API. A busca Libretro usa o catálogo do console selecionado e guarda seu índice em cache. A busca de hacks consulta Romhack Plaza e, para Metroid, imagens editoriais do Omega Metroid. Sugestões de jogo-base são identificadas. Em **Buscar sinopses**, compare resultados de cinco idiomas e descrições de hacks, consulte a fonte e escolha o texto desejado.
+
+As alterações são associadas à ROM pelo SHA-256. A busca automática preserva os campos editados. Use **Restaurar dados automáticos** para apagar as personalizações e recuperar os dados da busca. As personalizações e capas locais são incluídas no backup.
 
 ## Biblioteca de jogos
 

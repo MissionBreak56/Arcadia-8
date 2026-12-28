@@ -1,6 +1,7 @@
 package com.missionbreak56.arcadia8
 
 import android.content.Context
+import android.text.Html
 import android.util.Log
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -40,9 +41,9 @@ object MetadataScraper {
             val slug = normalize(
                 source.substringAfterLast("/wiki/", "").substringBefore('?').replace('_', ' ')
             )
-            val description = data.optString("description").trim()
+            val description = if (data.optInt("synopsis_version") >= 1) data.optString("description").trim() else ""
             val descriptionKey = normalize(description)
-            val hasGameContext = descriptionKey.contains("video game") ||
+            val hasGameContext = data.optInt("synopsis_version") >= 1 || descriptionKey.contains("video game") ||
                 descriptionKey.contains("video games") || descriptionKey.contains("jogo eletronico")
             val inferredScore = if (slug.isNotEmpty() &&
                 (slug == target || slug.startsWith("$target ") || slug.contains(target)) &&
@@ -66,23 +67,50 @@ object MetadataScraper {
 
     @Synchronized
     fun refresh(context: Context, game: Game, force: Boolean = false): Boolean {
+        if (!GameEdits.exists(context, game.key)) return refreshAutomatic(context, game, force)
+        // Search using the ROM name and cached automatic data, then reapply manual fields.
+        val original = Game(game.id, cleanRomTitle(game.romFile?.nameWithoutExtension ?: game.title),
+            "", "", "", "", "", game.crc32, "", game.system)
+        MetadataScraper.applyCached(context, original)
+        val changed = refreshAutomatic(context, original, force)
+        if (changed) {
+            game.title = original.title
+            game.description = original.description
+            game.author = original.author
+            game.year = original.year
+            game.genre = original.genre
+            game.players = original.players
+            game.coverUrl = original.coverUrl
+            GameEdits.apply(context, game)
+        }
+        return changed
+    }
+
+    private fun refreshAutomatic(context: Context, game: Game, force: Boolean): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!force && game.description.isNotBlank() && game.coverUrl.isNotBlank()) return false
         val checkedKey = game.key + "#checked"
         val now = System.currentTimeMillis()
-        if (!force && now - prefs.getLong(checkedKey, 0L) < RETRY_AFTER_MS) return false
-        prefs.edit().putLong(checkedKey, now).apply()
+        val oldCache = prefs.getString(game.key, null)?.let {
+            runCatching { JSONObject(it).optInt("synopsis_version") < 1 }.getOrDefault(true)
+        } ?: false
+        val needsUpgrade = oldCache && prefs.getInt(game.key + "#synopsis_checked", 0) < 1
+        if (!force && !needsUpgrade && now - prefs.getLong(checkedKey, 0L) < RETRY_AFTER_MS) return false
+        prefs.edit().putLong(checkedKey, now).putInt(game.key + "#synopsis_checked", 1).apply()
 
         val title = cleanRomTitle(game.title)
         if (title.isBlank()) return false
 
         val pt = search("pt.wikipedia.org", title, game.system.displayName)
-        val result = if (pt != null && pt.score >= 78 &&
-            (pt.description.isNotBlank() || pt.cover.isNotBlank())) {
+        val result = if (pt != null && pt.score >= 78 && pt.description.isNotBlank()) {
             pt
         } else {
             val en = search("en.wikipedia.org", title, game.system.displayName)
-            listOfNotNull(pt, en).maxByOrNull { it.score }
+            val es = if (en == null || en.score < 78 || en.description.isBlank())
+                search("es.wikipedia.org", title, game.system.displayName) else null
+            val best = listOfNotNull(pt, en, es).filter { it.score >= 68 }
+                .maxByOrNull { it.score + if (it.description.isNotBlank()) 40 else 0 }
+            if (best != null && best.cover.isBlank() && pt != null && pt.score >= 78) best.copy(cover = pt.cover) else best
         } ?: return false
 
         if (result.score < 68 || (result.description.isBlank() && result.cover.isBlank())) return false
@@ -94,6 +122,7 @@ object MetadataScraper {
             .putString(game.key, JSONObject().apply {
                 put("title", game.title)
                 put("description", game.description)
+                put("synopsis_version", 1)
                 put("cover", game.coverUrl)
                 put("author", game.author)
                 put("year", game.year)
@@ -112,7 +141,21 @@ object MetadataScraper {
     )
 
     private fun search(host: String, gameTitle: String, systemName: String): Result? {
-        val query = URLEncoder.encode(gameTitle, "UTF-8")
+        val first = searchPages(host, gameTitle, systemName, gameTitle)
+        if (first != null && first.description.isNotBlank()) return first
+        val qualifier = when (host) {
+            "pt.wikipedia.org" -> "jogo eletrônico"
+            "es.wikipedia.org" -> "videojuego"
+            else -> "video game"
+        }
+        val second = searchPages(host, gameTitle, systemName, "$gameTitle $qualifier")
+        return listOfNotNull(first, second).maxByOrNull {
+            it.score + if (it.description.isNotBlank()) 40 else 0
+        }
+    }
+
+    private fun searchPages(host: String, gameTitle: String, systemName: String, searchTerm: String): Result? {
+        val query = URLEncoder.encode(searchTerm, "UTF-8")
         val endpoint = "https://$host/w/api.php?action=query&generator=search&gsrsearch=$query" +
             "&gsrlimit=8&prop=pageimages%7Cextracts%7Ccategories&piprop=thumbnail&pithumbsize=480" +
             "&exintro=1&explaintext=1&exchars=520&cllimit=18&clshow=!hidden&format=json"
@@ -144,13 +187,67 @@ object MetadataScraper {
                 }
                 .sortedByDescending { it.score }
                 .toList()
-            return candidates.firstOrNull()
+            val best = candidates.firstOrNull() ?: return null
+            if (best.score < 68) return best.copy(description = "")
+            // Try other closely matched pages when the first result lacks a plot section.
+            for (candidate in candidates.filter { it.score >= 78 }.take(3)) {
+                val plot = synopsis(host, candidate.source.substringAfter("/wiki/"))
+                if (plot.isNotBlank()) return candidate.copy(description = plot)
+            }
+            return best.copy(description = "")
         } catch (e: Exception) {
             Log.w(TAG, "Metadata search failed on $host for $gameTitle", e)
             return null
         } finally {
             connection.disconnect()
         }
+    }
+
+    /** Read an actual plot section, avoiding the encyclopedic introduction. */
+    internal fun synopsis(host: String, encodedTitle: String): String = runCatching {
+        fun request(parameters: String): JSONObject {
+            val connection = URL("https://$host/w/api.php?$parameters&format=json").openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = READ_TIMEOUT_MS
+                connection.setRequestProperty("User-Agent", "Arcadia8/1.1 (Android TV game library)")
+                if (connection.responseCode !in 200..299) return JSONObject()
+                return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            } finally { connection.disconnect() }
+        }
+        val title = java.net.URLDecoder.decode(encodedTitle.replace('_', ' '), "UTF-8")
+        val page = URLEncoder.encode(title, "UTF-8")
+        val sections = request("action=parse&page=$page&prop=sections")
+            .optJSONObject("parse")?.optJSONArray("sections") ?: return@runCatching ""
+        val section = (0 until sections.length()).asSequence().mapNotNull { sections.optJSONObject(it) }
+            .map { it to synopsisHeadingRank(Html.fromHtml(it.optString("line"), Html.FROM_HTML_MODE_LEGACY).toString()) }
+            .filter { it.second < Int.MAX_VALUE }
+            .minByOrNull { it.second }?.first
+            ?: return@runCatching ""
+        val html = request("action=parse&page=$page&prop=text&section=${section.optString("index")}&disableeditsection=1")
+            .optJSONObject("parse")?.optJSONObject("text")?.optString("*").orEmpty()
+        @Suppress("DEPRECATION")
+        val content = html.replace(Regex("(?is)<h[1-6][^>]*>.*?</h[1-6]>"), "")
+        val plain = Html.fromHtml(content, Html.FROM_HTML_MODE_LEGACY).toString()
+            .replace(Regex("\\[[0-9]+]"), "")
+            .replace(Regex("\\s+"), " ").trim()
+        plain.take(1200).let { if (plain.length > 1200) it.substringBeforeLast(' ').trimEnd() + "…" else it }
+    }.getOrDefault("")
+
+    /** Accept plot headings in Portuguese, English and Spanish, including common combined headings. */
+    internal fun synopsisHeadingRank(heading: String): Int {
+        val normalized = normalize(heading)
+        val exact = listOf("sinopse", "enredo", "historia", "plot", "synopsis", "story", "premise", "premissa",
+            "sinopsis", "trama", "argumento", "narrativa", "narrative", "storyline",
+            "intrigue", "scenario", "synopse", "sinossi", "storia", "sceneggiatura")
+        val index = exact.indexOf(normalized)
+        if (index >= 0) return index
+        val combined = listOf("resumo do enredo", "plot summary", "story summary", "story and setting",
+            "setting and plot", "plot and setting", "historia e ambientacao", "enredo e ambientacao",
+            "sinopse e enredo", "background and plot", "argumento y ambientacion",
+            "historia y personajes", "trama y ambientacion", "resumen de la trama")
+        val combinedIndex = combined.indexOf(normalized)
+        return if (combinedIndex >= 0) exact.size + combinedIndex else Int.MAX_VALUE
     }
 
     private fun score(
@@ -172,7 +269,8 @@ object MetadataScraper {
         } ?: false
         val descriptionText = normalize(description)
         val hasGameContext = descriptionText.contains("video game") ||
-            descriptionText.contains("video games") || descriptionText.contains("jogo eletronico")
+            descriptionText.contains("video games") || descriptionText.contains("jogo eletronico") ||
+            descriptionText.contains("videojuego") || descriptionText.contains("juego de video")
         val isGamePage = hasGameCategory || hasGameContext
         // Single-word ROM names are ambiguous (for example, "Mario" can be a character or a franchise).
         // Even an exact one-word title must identify itself as a video game.

@@ -6,6 +6,7 @@ object SaveBackupNames {
     private val save = Regex("$key\\.srm")
     private val state = Regex("$key\\.(?:auto|slot[1-3])\\.state")
     private val image = Regex("$key\\.slot[1-3]\\.png")
+    private val custom = Regex("(?:nes|gba|snes)_local_(?:nes|gba|snes)_[a-f0-9]{64}\\.(?:json|png)")
 
     fun isAllowed(path: String): Boolean {
         val parts = path.split('/')
@@ -13,6 +14,7 @@ object SaveBackupNames {
         return when (parts[0]) {
             "saves" -> save.matches(parts[1])
             "states" -> state.matches(parts[1]) || image.matches(parts[1])
+            "custom" -> custom.matches(parts[1])
             else -> false
         }
     }

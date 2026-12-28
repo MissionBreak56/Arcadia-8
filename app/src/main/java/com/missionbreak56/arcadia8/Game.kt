@@ -10,7 +10,7 @@ class Game(
     var author: String,
     var year: String,
     var genre: String,
-    val players: String,
+    var players: String,
     var description: String,
     val crc32: Long,
     var coverUrl: String,

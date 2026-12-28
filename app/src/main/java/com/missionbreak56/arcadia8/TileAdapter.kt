@@ -27,6 +27,7 @@ class TileAdapter(
         fun onTileFocused(shelf: Int, position: Int, card: View)
         fun onTileActivated(game: Game)
         fun onTileFavourite(game: Game)
+        fun onTileMenu(game: Game)
         fun onTileVertical(shelf: Int, card: View, up: Boolean): Boolean
     }
 
@@ -115,7 +116,7 @@ class TileAdapter(
             progressFill.pivotX = 0f
 
             card.setOnClickListener { game?.let(host::onTileActivated) }
-            card.setOnLongClickListener { game?.let(host::onTileFavourite); true }
+            card.setOnLongClickListener { game?.let(host::onTileMenu); true }
             card.setOnKeyListener { _, keyCode, event -> onKey(keyCode, event) }
             card.setOnFocusChangeListener { view, focused ->
                 val s = if (focused) FOCUS_SCALE else 1f
@@ -139,7 +140,11 @@ class TileAdapter(
                     if (first) game?.let(host::onTileActivated)
                     return true
                 }
-                KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_MENU -> {
+                KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_MENU -> {
+                    if (first) game?.let(host::onTileMenu)
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_Y -> {
                     if (first) game?.let(host::onTileFavourite)
                     return true
                 }

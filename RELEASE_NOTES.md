@@ -1,5 +1,38 @@
 # Histórico de versões do Arcadia 8
 
+## v1.0.5
+
+### Edição de jogos
+
+- Menu de ações na biblioteca com acesso a jogar, favoritos, informações e edição pelo controle remoto ou gamepad.
+- Editor integrado para nome, ano, desenvolvedora, gênero, sinopse e capa, com restauração dos dados automáticos.
+- Capas locais e por HTTPS, prévia e seleção de miniaturas.
+- Personalizações associadas à ROM e incluídas na exportação e restauração de backups.
+
+### Capas e sinopses
+
+- Busca de capas nos catálogos Libretro, Wikipedia e Romhack Plaza, com imagens editoriais do Omega Metroid para títulos relacionados.
+- Busca de ROM hacks por semelhança de nome, com sugestões identificadas do jogo-base e suporte a alguns nomes alternativos.
+- Tela para pesquisar, ler, consultar a fonte e escolher entre sinopses encontradas na Wikipedia em português, inglês, espanhol, francês e italiano, além de descrições de hacks.
+- Busca automática de enredo ampliada para diferentes títulos de seções e idiomas.
+
+### Interface e manutenção
+
+- Padronização visual do editor e das telas de busca, com navegação por controle e gamepad.
+- Remoção do campo de jogadores do editor.
+- Histórico de versões consolidado neste arquivo e remoção dos documentos de planejamento antigos do RetroAchievements.
+- Ajustes no backup e na aplicação dos dados personalizados, com testes unitários adicionais.
+
+### Validação
+
+- Compilação Release, testes unitários e Android Lint.
+- Busca e edição verificadas na TV TCL com Super Metroid X-Fusion e Super Mario World. Resultados dependem da disponibilidade dos serviços externos.
+
+### Atualização
+
+- O APK Release usa a chave de assinatura permanente. Faça backup dos saves antes de trocar instalações assinadas com outra chave.
+- Imagens editoriais são identificadas na busca e podem diferir da capa oficial do hack.
+
 ## v1.0.4
 
 ### Correções

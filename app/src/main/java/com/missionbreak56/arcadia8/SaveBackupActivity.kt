@@ -45,7 +45,7 @@ class SaveBackupActivity : ComponentActivity() {
         val layout = AppUi.page(this)
         layout.addView(AppUi.header(this, "Backup de saves") { if (!busy) finish() })
         layout.addView(AppUi.text(this,
-            "Exporte ou restaure saves de bateria, estados e miniaturas. Os jogos e a conta ficam de fora.",
+            "Exporte ou restaure saves, estados, miniaturas e personalizações. Os jogos e a conta ficam de fora.",
             16, AppUi.MUTED).apply { setPadding(0, AppUi.dp(this@SaveBackupActivity, 12), 0, AppUi.dp(this@SaveBackupActivity, 18)) })
         exportButton = Button(this).apply {
             text = "Exportar backup"

@@ -1,8 +1,10 @@
 package com.missionbreak56.arcadia8
 
 import android.content.Context
+import android.app.AlertDialog
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.KeyEvent
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -12,6 +14,23 @@ object AppUi {
     val TEXT = 0xffffffff.toInt()
     val MUTED = 0xffc4cbd5.toInt()
     val ACCENT = 0xffbfb3f2.toInt()
+
+    /** Translate common gamepad buttons in dialog windows as well as activities. */
+    fun remote(dialog: AlertDialog): AlertDialog = dialog.apply {
+        setOnKeyListener { _, code, event ->
+            when (code) {
+                KeyEvent.KEYCODE_BUTTON_A -> {
+                    dispatchKeyEvent(KeyEvent(event.action, KeyEvent.KEYCODE_DPAD_CENTER))
+                    true
+                }
+                KeyEvent.KEYCODE_BUTTON_B -> {
+                    if (event.action == KeyEvent.ACTION_UP) dismiss()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
 
     fun dp(context: Context, value: Int) = (value * context.resources.displayMetrics.density + 0.5f).toInt()
 

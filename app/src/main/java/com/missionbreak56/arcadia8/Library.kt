@@ -90,6 +90,7 @@ object Library {
         Prefs(context).migrateLegacyId(legacyId, game.id)
         Paths.migrateLegacyGameFiles(context, legacyKey, game.key)
         MetadataScraper.applyCached(context, game)
+        GameEdits.apply(context, game)
         return game
     }
 
