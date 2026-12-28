@@ -51,17 +51,16 @@ class RetroAchievementsActivity : ComponentActivity() {
     private fun buildUi() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(40), dp(28), dp(40), dp(24))
-            setBackgroundColor(Color.rgb(13, 16, 23))
-            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(32), dp(16), dp(32), dp(16))
+            setBackgroundResource(R.drawable.screen_bg)
+            gravity = Gravity.START
         }
         val scroll = ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
+            gravity = Gravity.START
         }
-        content.addView(label("RETROACHIEVEMENTS", 13, 0xFF7DD3FC.toInt(), true))
-        content.addView(label("Conquistas nos seus jogos", 30, Color.WHITE, true), margin(0, 4, 0, 8))
+        content.addView(label("Conta e conquistas", 22, Color.WHITE, true), margin(0, 4, 0, 8))
         content.addView(label("Conecte sua conta para carregar os conjuntos oficiais de conquistas. A senha é usada somente durante o login; o token retornado é armazenado criptografado no Android Keystore.", 15, 0xFFB8C0CC.toInt(), false), margin(0, 0, 0, 18))
 
         username = EditText(this).apply {
@@ -70,7 +69,8 @@ class RetroAchievementsActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF8892A2.toInt())
             setPadding(dp(16), dp(10), dp(16), dp(10))
-            setBackgroundColor(0xFF252B36.toInt())
+            AppUi.typography(this, 400)
+            setBackgroundResource(R.drawable.ui_field_bg)
         }
         content.addView(username, matchWidth(dp(52)))
         password = EditText(this).apply {
@@ -80,7 +80,8 @@ class RetroAchievementsActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF8892A2.toInt())
             setPadding(dp(16), dp(10), dp(16), dp(10))
-            setBackgroundColor(0xFF252B36.toInt())
+            AppUi.typography(this, 400)
+            setBackgroundResource(R.drawable.ui_field_bg)
         }
         content.addView(password, margin(0, 10, 0, 0).also { it.width = -1; it.height = dp(52) })
 
@@ -113,8 +114,8 @@ class RetroAchievementsActivity : ComponentActivity() {
         content.addView(status, margin(0, 8, 0, 0))
         content.addView(label("O reconhecimento do jogo e a lista de conquistas são carregados quando uma ROM compatível é iniciada.", 13, 0xFF8993A3.toInt(), false), margin(0, 16, 0, 0))
         scroll.addView(content)
-        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        page.addView(button("Voltar") { finish() }, margin(0, 12, 0, 0).also { it.width = dp(180); it.height = dp(48) })
+        page.addView(AppUi.header(this, "RetroAchievements") { finish() })
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(12) })
         setContentView(page)
     }
 
@@ -148,15 +149,14 @@ class RetroAchievementsActivity : ComponentActivity() {
         this.text = text
         textSize = size.toFloat()
         setTextColor(color)
-        typeface = if (bold) Typeface.create("sans-serif", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
-        gravity = Gravity.CENTER
+        AppUi.typography(this, if (bold) 600 else 400)
+        gravity = Gravity.START
         setLineSpacing(dp(3).toFloat(), 1f)
     }
 
     private fun button(text: String, action: () -> Unit) = Button(this).apply {
         this.text = text
-        isAllCaps = false
-        textSize = 15f
+        AppUi.button(this)
         setOnClickListener { action() }
     }
 

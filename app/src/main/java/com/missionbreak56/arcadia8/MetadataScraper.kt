@@ -64,6 +64,7 @@ object MetadataScraper {
         }
     }
 
+    @Synchronized
     fun refresh(context: Context, game: Game, force: Boolean = false): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!force && game.description.isNotBlank() && game.coverUrl.isNotBlank()) return false

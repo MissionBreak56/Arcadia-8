@@ -1,6 +1,15 @@
 package com.missionbreak56.arcadia8
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
+import android.view.PixelCopy
+import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.Date
 import android.content.Context
 import android.content.Intent
 import android.hardware.input.InputManager
@@ -59,6 +68,8 @@ class PlayerActivity : ComponentActivity() {
     private lateinit var slotTwo: TextView
     private lateinit var slotThree: TextView
     private var selectedSlot = 1
+    private var menuFrame: Bitmap? = null
+    private var captureGeneration = 0
     private val triggerHeld = Array(PORTS) { BooleanArray(2) }
 
     private lateinit var key: String
@@ -353,10 +364,31 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun saveSlot() {
+        if (Paths.hasAtomicFile(Paths.slotState(this, key, selectedSlot))) {
+            AlertDialog.Builder(this)
+                .setTitle("Sobrescrever save?")
+                .setMessage("O progresso do slot $selectedSlot será substituído.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Sobrescrever") { _, _ -> writeSlot() }
+                .show()
+        } else writeSlot()
+    }
+
+    private fun writeSlot() {
         val ok = runCatching {
             val state = retroView.serializeState(false)
             state.isNotEmpty() && Paths.writeAtomic(Paths.slotState(this, key, selectedSlot), state)
         }.getOrDefault(false)
+        if (ok) {
+            val image = Paths.slotImage(this, key, selectedSlot)
+            val frame = menuFrame
+            val written = if (frame != null) runCatching {
+                val bytes = ByteArrayOutputStream()
+                frame.compress(Bitmap.CompressFormat.PNG, 100, bytes) &&
+                    Paths.writeAtomic(image, bytes.toByteArray())
+            }.getOrDefault(false) else false
+            if (!written) android.util.AtomicFile(image).delete()
+        }
         closeMenu()
         showOsd(getString(if (ok) R.string.osd_saved else R.string.osd_save_failed))
     }
@@ -378,6 +410,7 @@ class PlayerActivity : ComponentActivity() {
     private fun openMenu() {
         if (!ready || menuOpen || failed) return
         releaseAllInputs()
+        captureMenuFrame()
         pauseEngine()
         menuOpen = true
         updateMenuLabels()
@@ -387,8 +420,25 @@ class PlayerActivity : ComponentActivity() {
         findViewById<View>(R.id.menuResume).requestFocus()
     }
 
+    private fun captureMenuFrame() {
+        val generation = ++captureGeneration
+        menuFrame = null
+        if (android.os.Build.VERSION.SDK_INT < 26 || !retroView.holder.surface.isValid) return
+        val width = 240
+        val height = (width * retroView.height.toFloat() / retroView.width.coerceAtLeast(1)).toInt().coerceIn(80, 180)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        runCatching {
+            PixelCopy.request(retroView, bitmap, { result ->
+                if (result == PixelCopy.SUCCESS && generation == captureGeneration) menuFrame = bitmap
+                else bitmap.recycle()
+            }, Handler(Looper.getMainLooper()))
+        }.onFailure { bitmap.recycle() }
+    }
+
     private fun closeMenu() {
         if (!menuOpen) return
+        captureGeneration++
+        menuFrame = null
         menuOpen = false
         menu.visibility = View.GONE
         resumeEngine()
@@ -411,13 +461,34 @@ class PlayerActivity : ComponentActivity() {
         menuSlot.text = getString(R.string.menu_slot_selected, selectedSlot)
         listOf(slotOne, slotTwo, slotThree).forEachIndexed { index, view ->
             val slot = index + 1
-            view.text = getString(R.string.save_slot_status, slot, getString(if (stateFiles[index]) R.string.save_slot_saved else R.string.save_slot_empty))
+            val state = Paths.slotState(this, key, slot)
+            val date = if (stateFiles[index]) SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(state.lastModified())) else ""
+            view.text = if (date.isNotEmpty()) "Slot $slot\n$date" else "Slot $slot\nVazio"
+            val image = Paths.slotImage(this, key, slot)
+            val bitmap = if (stateFiles[index]) readThumbnail(image) else null
+            val drawable = bitmap?.let {
+                BitmapDrawable(resources, it).apply {
+                    val h = (resources.displayMetrics.density * 38).toInt()
+                    val w = (h * it.width.toFloat() / it.height.coerceAtLeast(1)).toInt()
+                    setBounds(0, 0, w, h)
+                }
+            }
+            view.setCompoundDrawables(null, drawable, null, null)
             view.alpha = if (slot == selectedSlot) 1f else 0.72f
             view.isSelected = slot == selectedSlot
         }
         menuSaveLabel()
         menuLoad.alpha = if (stateFiles[selectedSlot - 1]) 1f else 0.45f
     }
+
+    private fun readThumbnail(file: File): Bitmap? = runCatching {
+        if (!file.isFile || file.length() > 1024 * 1024) return null
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, options)
+        if (options.outWidth !in 1..1024 || options.outHeight !in 1..1024) return null
+        options.inJustDecodeBounds = false
+        BitmapFactory.decodeFile(file.absolutePath, options)
+    }.getOrNull()
 
     private fun menuSaveLabel() {
         findViewById<TextView>(R.id.menuSave).text = getString(R.string.menu_save_slot, selectedSlot)

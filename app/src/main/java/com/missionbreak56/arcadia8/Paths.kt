@@ -16,6 +16,7 @@ object Paths {
     fun sram(c: Context, key: String) = File(saves(c), "$key.srm")
     fun autoState(c: Context, key: String) = File(states(c), "$key.auto.state")
     fun slotState(c: Context, key: String, slot: Int = 1) = File(states(c), "$key.slot${slot.coerceIn(1, 3)}.state")
+    fun slotImage(c: Context, key: String, slot: Int) = File(states(c), "$key.slot${slot.coerceIn(1, 3)}.png")
 
     @Suppress("DEPRECATION")
     fun userRoms(system: ConsoleSystem): File =

@@ -29,12 +29,12 @@ class ControllerSettingsActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         profiles = ControllerProfiles(this)
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.rgb(10, 12, 16))
+            setBackgroundResource(R.drawable.screen_bg)
             isFillViewport = true
         }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(44), dp(30), dp(44), dp(36))
+            setPadding(dp(32), dp(16), dp(32), dp(16))
         }
         scroll.addView(content)
         setContentView(scroll)
@@ -101,13 +101,11 @@ class ControllerSettingsActivity : ComponentActivity() {
     }
     private fun render(focusSystem: Boolean = true) {
         content.removeAllViews()
-        content.addView(TextView(this).apply {
-            text = getString(R.string.controller_title)
-            setTextColor(Color.WHITE); textSize = 28f; setPadding(0, 0, 0, dp(8))
-        })
+        content.addView(AppUi.header(this, getString(R.string.controller_title)) { finish() })
         content.addView(TextView(this).apply {
             text = getString(R.string.controller_description)
-            setTextColor(0xFFB8BEC8.toInt()); textSize = 15f; setPadding(0, 0, 0, dp(18))
+            AppUi.typography(this, 500)
+            setTextColor(AppUi.MUTED); textSize = 15f; setPadding(0, dp(8), 0, dp(18))
         })
         val systems = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -116,7 +114,7 @@ class ControllerSettingsActivity : ComponentActivity() {
         ConsoleSystem.entries.forEach { system ->
             systems.addView(makeButton(system.displayName) {
                 selectedSystem = system; waitingForTarget = null; render()
-            }.apply { alpha = if (selectedSystem == system) 1f else 0.62f },
+            }.apply { isSelected = selectedSystem == system },
                 LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
         }
         content.addView(systems)
@@ -125,12 +123,13 @@ class ControllerSettingsActivity : ComponentActivity() {
         }
         status = TextView(this).apply {
             text = getString(R.string.controller_ready, selectedSystem.displayName)
-            setTextColor(0xFFFFC66D.toInt()); textSize = 14f; setPadding(0, dp(16), 0, dp(12))
+            setTextColor(AppUi.ACCENT); AppUi.typography(this, 500); textSize = 14f; setPadding(0, dp(16), 0, dp(12))
         }
         content.addView(status)
         content.addView(TextView(this).apply {
             text = connectedControllerSummary()
-            setTextColor(0xFF8FD8C1.toInt())
+            setTextColor(AppUi.MUTED)
+            AppUi.typography(this, 400)
             textSize = 14f
             setPadding(0, dp(2), 0, dp(14))
         })
@@ -139,8 +138,6 @@ class ControllerSettingsActivity : ComponentActivity() {
             profiles.reset(selectedSystem); waitingForTarget = null; renderRowsOnly()
             status.text = getString(R.string.controller_reset_done, selectedSystem.displayName)
         }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(20) })
-        content.addView(makeButton(getString(R.string.action_back_to_library)) { finish() },
-            LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
     }
 
     private fun renderRowsOnly(focusTarget: Int? = null) {
@@ -194,7 +191,9 @@ class ControllerSettingsActivity : ComponentActivity() {
                 setPadding(0, dp(4), 0, dp(4))
             }
             row.addView(TextView(this).apply {
-                text = label; setTextColor(Color.WHITE); textSize = 17f
+                text = label; setTextColor(AppUi.TEXT); textSize = 17f
+                AppUi.typography(this, 500)
+                gravity = Gravity.CENTER_VERTICAL
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
             row.addView(makeButton(
                 if (waitingForTarget == target) getString(R.string.controller_press_button)
@@ -243,25 +242,10 @@ class ControllerSettingsActivity : ComponentActivity() {
 
     private fun makeButton(label: String, action: () -> Unit): Button = Button(this).apply {
         text = label
-        isFocusable = true
-        isFocusableInTouchMode = true
-        setTextColor(Color.WHITE)
+        AppUi.button(this)
         gravity = Gravity.CENTER
-        background = GradientDrawable().apply {
-            setColor(0xFF252D3B.toInt())
-            cornerRadius = dp(14).toFloat()
-            setStroke(dp(1), 0xFF56647A.toInt())
-        }
-        setPadding(dp(14), 0, dp(14), 0)
-        setOnFocusChangeListener { view, focused ->
-            view.background = GradientDrawable().apply {
-                setColor(if (focused) 0xFFBFB3F2.toInt() else 0xFF252D3B.toInt())
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), if (focused) 0xFFF6EFFF.toInt() else 0xFF56647A.toInt())
-            }
-            (view as Button).setTextColor(if (focused) 0xFF171522.toInt() else Color.WHITE)
-        }
         setOnClickListener { action() }
     }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }

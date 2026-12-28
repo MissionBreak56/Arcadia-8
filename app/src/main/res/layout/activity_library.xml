@@ -15,87 +15,40 @@
         android:alpha="0" />
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
         android:layout_marginStart="48dp"
-        android:layout_marginEnd="48dp"
         android:layout_marginTop="12dp"
         android:elevation="24dp"
-        android:orientation="horizontal"
-        android:gravity="center_horizontal"
-        tools:ignore="ButtonStyle">
+        android:orientation="horizontal">
 
         <Button
             android:id="@+id/addRoms"
-            android:layout_width="0dp"
+            android:layout_width="190dp"
             android:layout_height="54dp"
-            android:layout_weight="1"
             android:layout_marginEnd="8dp"
             android:text="@string/add_roms"
             android:textAllCaps="false"
             android:textColor="@drawable/pill_text"
             android:textSize="16sp"
             android:fontFamily="@font/outfit"
+            android:fontVariationSettings="'wght' 500"
             android:background="@drawable/tv_button_bg"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:minHeight="54dp"
-            android:focusable="true"
-            android:clickable="true" />
+            android:focusable="true" />
 
         <Button
-            android:id="@+id/controllerSettings"
-            android:layout_width="0dp"
+            android:id="@+id/openSettings"
+            android:layout_width="190dp"
             android:layout_height="54dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:text="@string/controller_settings"
+            android:text="@string/settings_title"
             android:textAllCaps="false"
             android:textColor="@drawable/pill_text"
             android:textSize="16sp"
             android:fontFamily="@font/outfit"
+            android:fontVariationSettings="'wght' 500"
             android:background="@drawable/tv_button_bg"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:minHeight="54dp"
-            android:focusable="true"
-            android:clickable="true" />
-
-        <Button
-            android:id="@+id/scrapeMetadata"
-            android:layout_width="0dp"
-            android:layout_height="54dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:text="@string/scrape_metadata"
-            android:textAllCaps="false"
-            android:textColor="@drawable/pill_text"
-            android:textSize="16sp"
-            android:fontFamily="@font/outfit"
-            android:background="@drawable/tv_button_bg"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:minHeight="54dp"
-            android:focusable="true"
-            android:clickable="true" />
-
-        <Button
-            android:id="@+id/retroAchievements"
-            android:layout_width="0dp"
-            android:layout_height="54dp"
-            android:layout_weight="1"
-            android:text="@string/retro_achievements"
-            android:textAllCaps="false"
-            android:textColor="@drawable/pill_text"
-            android:textSize="16sp"
-            android:fontFamily="@font/outfit"
-            android:background="@drawable/tv_button_bg"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:minHeight="54dp"
-            android:focusable="true"
-            android:clickable="true" />
+            android:focusable="true" />
     </LinearLayout>
 
     <!-- Hero art for the focused game (4:3). -->

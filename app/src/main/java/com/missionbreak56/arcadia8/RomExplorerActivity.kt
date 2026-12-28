@@ -53,28 +53,29 @@ class RomExplorerActivity : ComponentActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(42), dp(26), dp(42), dp(24))
-            setBackgroundColor(Color.rgb(9, 11, 15))
+            setPadding(dp(32), dp(16), dp(32), dp(16))
+            setBackgroundResource(R.drawable.screen_bg)
         }
-        root.addView(TextView(this).apply {
-            text = getString(R.string.rom_explorer_title); setTextColor(Color.WHITE)
-            textSize = 27f; typeface = Typeface.DEFAULT_BOLD
-        }, LinearLayout.LayoutParams(-1, -2))
+        root.addView(AppUi.header(this, getString(R.string.rom_explorer_title)) { finish() })
         location = TextView(this).apply {
-            setTextColor(0xFF9DA8B8.toInt()); textSize = 14f
+            setTextColor(AppUi.MUTED); textSize = 14f
+            AppUi.typography(this, 400)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
             setPadding(0, dp(8), 0, dp(12))
         }
         root.addView(location)
 
+        val navigation = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        navigation.addView(action("Início") { selected.clear(); navigate(storageRoot) })
+        navigation.addView(action("Downloads") { selected.clear(); navigate(File(storageRoot, "Download")) })
+        navigation.addView(action("Atualizar") { render() })
+        root.addView(navigation)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(action("Selecionar todos") { selectAll() })
         actions.addView(action("Limpar seleção") { selected.clear(); render() })
-        actions.addView(action("Importar selecionados") { importSelected() })
-        actions.addView(action("Início") { selected.clear(); navigate(storageRoot) })
-        actions.addView(action("Downloads") { selected.clear(); navigate(File(storageRoot, "Download")) })
-        actions.addView(action("Atualizar") { render() })
-        actions.addView(action("Fechar") { finish() })
-        root.addView(actions)
+        actions.addView(action("Importar") { importSelected() })
+        root.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
 
         val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         content = LinearLayout(this).apply {
@@ -116,18 +117,13 @@ class RomExplorerActivity : ComponentActivity() {
             val folder = file.isDirectory
             val selectable = !folder
             val isSelected = selected.contains(file)
-            val icon = when {
-                folder -> "📁"
-                isZip(file) -> "🗜"
-                else -> "🎮"
-            }
             val subtitle = when {
                 folder -> "Pasta · abrir"
                 isZip(file) -> "ZIP · selecionar para extrair ROMs compatíveis"
                 else -> systemLabel(file) + " - " + formatSize(file.length()) + if (isAlreadyImported(file)) " - DUPLICADA: ja importada" else " - selecionar para importar"
             }
             val prefix = if (selectable && isSelected) "☑  " else if (selectable) "☐  " else ""
-            content.addView(entry("$icon  $prefix${file.name}", subtitle, isSelected) {
+            content.addView(entry(if (folder) file.name + "  ›" else prefix + file.name, subtitle, isSelected) {
                 if (folder) {
                     selected.clear()
                     navigate(file)
@@ -156,10 +152,12 @@ class RomExplorerActivity : ComponentActivity() {
         }
         wrap.addView(TextView(this).apply {
             text = title; setTextColor(Color.WHITE); textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD; maxLines = 1
+            AppUi.typography(this, 500); maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         })
         wrap.addView(TextView(this).apply {
-            text = subtitle; setTextColor(0xFFADB7C5.toInt()); textSize = 12f
+            text = subtitle; setTextColor(AppUi.MUTED); textSize = 13f
+            AppUi.typography(this, 400)
             maxLines = 1
         })
         wrap.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
@@ -167,25 +165,17 @@ class RomExplorerActivity : ComponentActivity() {
     }
 
     private fun action(label: String, click: () -> Unit): Button = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 13f
-        setTextColor(Color.WHITE); background = panel(false)
-        isFocusable = true; isClickable = true
-        minHeight = dp(48); minimumWidth = dp(112)
-        setPadding(dp(10), 0, dp(10), 0)
-        setOnFocusChangeListener { v, focused ->
-            v.background = panel(focused)
-            v.scaleX = if (focused) 1.04f else 1f
-            v.scaleY = if (focused) 1.04f else 1f
-        }
+        text = label
+        AppUi.button(this)
         setOnClickListener { click() }
-        layoutParams = LinearLayout.LayoutParams(-2, dp(50)).apply { marginEnd = dp(8) }
+        layoutParams = LinearLayout.LayoutParams(-2, dp(46)).apply { marginEnd = dp(8) }
     }
 
     private fun panel(focused: Boolean, selected: Boolean = false) = GradientDrawable().apply {
         cornerRadius = dp(12).toFloat()
         when {
             focused -> { setColor(0xFF526780.toInt()); setStroke(dp(2), Color.WHITE) }
-            selected -> { setColor(0xFF263D35.toInt()); setStroke(dp(2), 0xFF69C99B.toInt()) }
+            selected -> { setColor(0xFF343048.toInt()); setStroke(dp(2), AppUi.ACCENT) }
             else -> { setColor(0xFF202833.toInt()); setStroke(dp(1), 0xFF465365.toInt()) }
         }
     }

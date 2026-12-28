@@ -3,7 +3,7 @@
     <style name="Theme.Retro" parent="android:Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
-        <item name="android:colorAccent">#FFFFFFFF</item>
+        <item name="android:colorAccent">#FFBFB3F2</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
@@ -67,5 +67,5 @@
         <item name="android:singleLine">true</item>
     </style>
     <style name="MenuSection"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:layout_marginTop">12dp</item><item name="android:textColor">#FFBFB3F2</item><item name="android:textSize">12sp</item><item name="android:fontFamily">@font/outfit</item><item name="android:letterSpacing">0.12</item></style>
-    <style name="SaveSlot"><item name="android:layout_width">0dp</item><item name="android:layout_height">58dp</item><item name="android:layout_weight">1</item><item name="android:layout_marginEnd">6dp</item><item name="android:gravity">center</item><item name="android:background">@drawable/save_slot_bg</item><item name="android:textColor">#FFFFFFFF</item><item name="android:textSize">13sp</item><item name="android:fontFamily">@font/outfit</item><item name="android:focusable">true</item><item name="android:clickable">true</item></style>
+    <style name="SaveSlot"><item name="android:layout_width">0dp</item><item name="android:layout_height">94dp</item><item name="android:layout_weight">1</item><item name="android:layout_marginEnd">6dp</item><item name="android:gravity">center</item><item name="android:background">@drawable/save_slot_bg</item><item name="android:textColor">@color/ui_slot_text</item><item name="android:textSize">12sp</item><item name="android:fontFamily">@font/outfit</item><item name="android:focusable">true</item><item name="android:clickable">true</item></style>
 </resources>

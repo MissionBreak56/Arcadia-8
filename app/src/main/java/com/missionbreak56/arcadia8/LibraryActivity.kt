@@ -100,9 +100,7 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         covers = Covers(this)
         prefs = Prefs(this)
         findViewById<View>(R.id.addRoms).setOnClickListener { startActivity(Intent(this, RomExplorerActivity::class.java)) }
-        findViewById<View>(R.id.controllerSettings).setOnClickListener { startActivity(Intent(this, ControllerSettingsActivity::class.java)) }
-        findViewById<View>(R.id.scrapeMetadata).setOnClickListener { scanMetadata(force = true, showToast = true) }
-        findViewById<View>(R.id.retroAchievements).setOnClickListener { startActivity(Intent(this, RetroAchievementsActivity::class.java)) }
+        findViewById<View>(R.id.openSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
 
         root = findViewById(R.id.root)
         ambient = findViewById(R.id.ambient)
@@ -118,6 +116,18 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         shelfColumn = findViewById(R.id.shelves)
         empty = findViewById(R.id.empty)
         glass = findViewById(R.id.glass)
+
+        // On small landscape screens, give the library the full area below the toolbar.
+        if (resources.configuration.screenHeightDp < 500) {
+            heroText.visibility = View.GONE
+            heroArt.visibility = View.GONE
+            val viewport = findViewById<View>(R.id.shelfViewport)
+            viewport.layoutParams = (viewport.layoutParams as FrameLayout.LayoutParams).apply {
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+                topMargin = (80 * density).toInt()
+                gravity = android.view.Gravity.TOP
+            }
+        }
 
         heroArt.clipToOutline = true
         ambientGlow = GradientDrawable().apply {
@@ -207,7 +217,10 @@ class LibraryActivity : ComponentActivity(), TileAdapter.Host {
         val old = games.associateBy { it.id }
         games = fresh.map { g ->
             val prev = old[g.id]
-            if (prev == null) g else prev.also { it.romFile = g.romFile ?: it.romFile.takeIf { f -> f?.isFile == true } }
+            if (prev == null) g else prev.also {
+                it.romFile = g.romFile ?: it.romFile.takeIf { f -> f?.isFile == true }
+                MetadataScraper.applyCached(this, it)
+            }
         }
         loaded = true
         refreshShelves()

@@ -8,14 +8,14 @@
 
 O projeto foi desenvolvido com foco em televisores e dispositivos Android de recursos limitados. A interface funciona em orientação horizontal e exige suporte a OpenGL ES 2.0.
 
-Versão atual: **v1.0.2**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.2.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.2) para baixar o APK e conferir o SHA-256.
+Versão atual: **v1.0.3**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.3.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.3) para baixar o APK e conferir o SHA-256.
 
 | Informação | Valor |
 | --- | --- |
 | Nome do aplicativo | Arcadia 8 |
 | Identificador Android | `com.arcadia8.tv` |
-| Versão definida no código | `1.0.2` |
-| Código da versão | `8` |
+| Versão definida no código | `1.0.3` |
+| Código da versão | `9` |
 | Android mínimo | Android 8.0 (API 26) |
 | Android SDK de destino | API 28 |
 | Android SDK de compilação | API 34 |
@@ -43,13 +43,13 @@ Versão atual: **v1.0.2**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.2.m
 
 ## Versões e downloads
 
-A versão publicada mais recente deste repositório é **Arcadia 8 v1.0.2** (`versionCode 8`). Os arquivos oficiais desta versão estão na [página de releases](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.2):
+A versão publicada mais recente deste repositório é **Arcadia 8 v1.0.3** (`versionCode 9`). Os arquivos oficiais desta versão estão na [página de releases](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.3):
 
-- [APK Android (debug)](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.2/Arcadia.8-debug.apk)
-- [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.2/SHA256SUMS.txt)
-- [Notas completas da v1.0.2](RELEASE_NOTES_v1.0.2.md)
+- [APK Android Release](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.3/Arcadia.8-release.apk)
+- [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.3/SHA256SUMS.txt)
+- [Notas completas da v1.0.3](RELEASE_NOTES_v1.0.3.md)
 
-O GitHub Actions prepara os núcleos nativos, compila o APK, executa os testes unitários e o Android Lint e publica os arquivos quando uma tag `v*` é enviada ao repositório. O APK anexado à release é uma compilação **debug**, assinada com uma chave temporária do CI; não é uma versão de distribuição assinada com uma chave permanente. Antes de substituir uma instalação existente, confira a assinatura e faça backup dos salvamentos. Uma assinatura incompatível pode exigir a desinstalação do aplicativo e apagar seus dados privados.
+O GitHub Actions prepara os núcleos nativos, compila o APK Release, executa os testes e o Android Lint e verifica o certificado antes de publicar uma tag `v*`. A assinatura utiliza a chave permanente configurada nos Secrets do repositório. Instalações antigas assinadas com a chave debug podem exigir desinstalação para trocar de assinatura. Exporte os saves antes de desinstalar e restaure-os depois.
 
 ## Recursos
 
@@ -84,6 +84,10 @@ A integração utiliza `rcheevos` v12.5.0 e o cliente oficial `rc_client`, ligad
 O aplicativo usa o [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) como integração Android para executar os núcleos.
 
 Os arquivos dos núcleos não são mantidos no repositório. O script `app/cores/fetch-cores.sh` baixa as bibliotecas para as arquiteturas `armeabi-v7a` e `arm64-v8a` durante a preparação da compilação.
+
+## Configurações
+
+A biblioteca oferece acesso a **Adicionar jogos** e **Configurações**. A tela de configurações reúne controles, backup de saves, busca de capas e dados e a conta RetroAchievements. Use Voltar para retornar à biblioteca.
 
 ## Biblioteca de jogos
 
@@ -153,7 +157,7 @@ O Arcadia 8 possui um serviço de busca de metadados implementado em `MetadataSc
 4. Resultados com baixa confiança são descartados para reduzir o risco de associar a capa ou a descrição de outro jogo.
 5. Os dados aceitos são armazenados em cache para uso posterior.
 
-A busca é iniciada durante a atualização da biblioteca. O botão **Buscar capas e dados** solicita uma nova verificação manual.
+A busca é iniciada durante a atualização da biblioteca. A opção **Configurações → Buscar capas e dados** solicita uma nova verificação manual e mostra o progresso.
 
 O serviço atual pode preencher o título, a descrição e o endereço da capa. Ele não garante que autor, ano, gênero ou número de jogadores sejam encontrados. Esses campos podem permanecer vazios.
 
@@ -213,7 +217,7 @@ O menu disponibiliza:
 
 ### Configuração dos controles
 
-Abra **Controles** na biblioteca para configurar os perfis.
+Abra **Configurações → Controles** para configurar os perfis.
 
 1. Escolha NES, GBA ou SNES.
 2. Selecione a ação que deseja configurar.
@@ -263,6 +267,14 @@ Cada jogo possui três espaços independentes para estados de jogo, além do est
 O estado automático é salvo quando o aplicativo é pausado ou quando o usuário retorna à biblioteca. Na próxima abertura do jogo, o aplicativo tenta restaurar esse estado.
 
 Os salvamentos são identificados por jogo e gravados com `AtomicFile`, que mantém um backup durante a substituição. A leitura usa o mecanismo de recuperação do `AtomicFile`, reconhece backups pendentes e aplica limites de tamanho para evitar carregar arquivos inesperadamente grandes. Isso reduz o risco de perder um salvamento após uma interrupção durante a gravação.
+
+### Backup e identificação dos saves
+
+Na biblioteca, abra **Configurações → Backup de saves** para exportar ou restaurar um arquivo ZIP pelo seletor de documentos do Android. O backup inclui saves de bateria, estados automáticos, slots manuais e suas miniaturas disponíveis. ROMs e dados da conta RetroAchievements ficam de fora. Guarde as ROMs separadamente.
+
+A restauração substitui os saves correspondentes após confirmação. Os demais saves permanecem no aparelho. Use uma cópia de segurança antes de reinstalar o aplicativo ou trocar de dispositivo.
+
+Os slots exibem a data do save e, quando a captura está disponível, uma miniatura da partida. Ao salvar em um slot ocupado, o aplicativo solicita confirmação.
 
 ## Armazenamento de dados
 

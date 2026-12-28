@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="backup_title">Backup de saves</string>
+    <string name="settings_title">Configurações</string>
     <string name="app_name">Arcadia 8</string>
     <string name="shelf_continue">Continuar</string>
     <string name="shelf_nes">NES</string>
@@ -39,7 +41,7 @@
     <string name="shelf_gba">Game Boy Advance</string>
     <string name="shelf_snes">Super Nintendo</string>
     <string name="controller_settings">Controles</string>
-    <string name="add_roms">Explorar ROMs</string>
+    <string name="add_roms">Adicionar jogos</string>
     <string name="scrape_metadata">Buscar capas e dados</string>
     <string name="metadata_started">Buscando capas e descrições dos jogos…</string>
     <string name="metadata_none">Nenhum resultado encontrado. Verifique a conexão ou tente outro nome.</string>

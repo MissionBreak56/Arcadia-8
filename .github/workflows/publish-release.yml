@@ -75,8 +75,12 @@ jobs:
           fi
           apksigner verify --verbose --print-certs "${apks[0]}" | grep -F \
             "Signer #1 certificate SHA-256 digest: 8945f736dc016de9d4a1e360f76748dfac0b1a381bc7c42b1ab8f6ad46429ecb"
+          target="app/build/outputs/apk/release/Arcadia.8-release.apk"
+          if [ "${apks[0]}" != "$target" ]; then
+            mv -- "${apks[0]}" "$target"
+          fi
           cd app/build/outputs/apk/release
-          sha256sum *.apk > SHA256SUMS.txt
+          sha256sum Arcadia.8-release.apk > SHA256SUMS.txt
 
       - name: Prepare release notes
         id: notes

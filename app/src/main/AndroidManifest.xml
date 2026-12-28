@@ -43,6 +43,16 @@
             tools:ignore="DiscouragedApi" />
 
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
+            android:name=".SaveBackupActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".RetroAchievementsActivity"
             android:exported="false"
             android:screenOrientation="landscape"
