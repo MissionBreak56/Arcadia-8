@@ -8,7 +8,7 @@
 
 O projeto foi desenvolvido com foco em televisores e dispositivos Android de recursos limitados. A interface funciona em orientação horizontal e exige suporte a OpenGL ES 2.0.
 
-Versão atual: **v1.0.4**. Consulte as [notas da versão](RELEASE_NOTES_v1.0.4.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.4) para baixar o APK e conferir o SHA-256.
+Versão atual: **v1.0.4**. Consulte as [notas da versão](RELEASE_NOTES.md) ou acesse a [release no GitHub](https://github.com/MissionBreak56/Arcadia-8/releases/tag/v1.0.4) para baixar o APK e conferir o SHA-256.
 
 | Informação | Valor |
 | --- | --- |
@@ -47,7 +47,7 @@ A versão publicada mais recente deste repositório é **Arcadia 8 v1.0.4** (`ve
 
 - [APK Android Release](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.4/Arcadia.8-release.apk)
 - [Arquivo SHA256SUMS.txt](https://github.com/MissionBreak56/Arcadia-8/releases/download/v1.0.4/SHA256SUMS.txt)
-- [Notas completas da v1.0.4](RELEASE_NOTES_v1.0.4.md)
+- [Histórico completo de versões](RELEASE_NOTES.md)
 
 O GitHub Actions prepara os núcleos nativos, compila o APK Release, executa os testes e o Android Lint e verifica o certificado antes de publicar uma tag `v*`. A assinatura utiliza a chave permanente configurada nos Secrets do repositório. Instalações antigas assinadas com a chave debug podem exigir desinstalação para trocar de assinatura. Exporte os saves antes de desinstalar e restaure-os depois.
 
@@ -71,7 +71,7 @@ O GitHub Actions prepara os núcleos nativos, compila o APK Release, executa os 
 
 ### RetroAchievements
 
-A integração utiliza `rcheevos` v12.5.0 e o cliente oficial `rc_client`, ligado ao mapa de memória e ao ciclo de emulação dos três sistemas. O usuário pode conectar a conta, consultar conjuntos e progresso e abrir a lista de conquistas pelo menu durante a partida. O token de sessão é cifrado com AES-GCM usando o Android Keystore; a senha não é persistida. O modo Hardcore fica desativado. O aviso OSD está implementado, mas o desbloqueio real e a notificação ponta a ponta ainda não foram validados nesta versão. Consulte [RETROACHIEVEMENTS_IMPLEMENTATION.md](RETROACHIEVEMENTS_IMPLEMENTATION.md) para detalhes.
+A integração utiliza `rcheevos` v12.5.0 e o cliente oficial `rc_client`, ligado ao mapa de memória e ao ciclo de emulação dos três sistemas. O usuário pode conectar a conta, consultar conjuntos e progresso e abrir a lista de conquistas pelo menu durante a partida. O token de sessão é cifrado com AES-GCM usando o Android Keystore; a senha não é persistida. O modo Hardcore fica desativado. O aviso OSD está implementado, mas o desbloqueio real e a notificação ponta a ponta ainda não foram validados nesta versão.
 
 ## Sistemas e formatos compatíveis
 

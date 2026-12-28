@@ -87,11 +87,20 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          notes="RELEASE_NOTES_$TAG_NAME.md"
-          if [ ! -f "$notes" ]; then
-            notes="$RUNNER_TEMP/arcadia8-release-notes.md"
-            printf 'Arcadia 8 %s\n' "$TAG_NAME" > "$notes"
-          fi
+          notes="$RUNNER_TEMP/arcadia8-release-notes.md"
+          export NOTES_PATH="$notes"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          tag = os.environ["TAG_NAME"]
+          history = Path("RELEASE_NOTES.md").read_text(encoding="utf-8")
+          match = re.search(r"^## " + re.escape(tag) + r"\s*\n(.*?)(?=^## |\Z)", history, re.M | re.S)
+          if not match:
+              raise SystemExit(f"Versão {tag} ausente em RELEASE_NOTES.md")
+          Path(os.environ["NOTES_PATH"]).write_text(f"# Arcadia 8 {tag}\n\n{match.group(1).strip()}\n", encoding="utf-8")
+          PY
           echo "path=$notes" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub release
